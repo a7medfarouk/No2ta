@@ -1,0 +1,138 @@
+"""Check the files made by `python -m no2ta.split` before anyone trains on them.
+
+    python scripts/check_split.py            # checks data/processed
+    python scripts/check_split.py --out DIR
+
+Prints PASS / FAIL / INFO lines and exits with code 1 if anything failed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from no2ta.pieces import MAX_LEN, RATIO_RANGE  # noqa: E402
+from no2ta.split import N_DEV, N_DEVMINI, N_TEST, SMALL_SHARE, TRAIN_SHARE, _text_hash  # noqa: E402
+
+failed = 0
+
+
+def check(ok: bool, message: str) -> None:
+    global failed
+    failed += not ok
+    print(("PASS  " if ok else "FAIL  ") + message)
+
+
+def info(message: str) -> None:
+    print("INFO  " + message)
+
+
+def check_pieces_file(path: Path) -> int:
+    """Every line: exactly one tab, both sides non-empty, length and ratio limits."""
+    n = bad = 0
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            n += 1
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 2 or not fields[0] or not fields[1]:
+                bad += 1
+                continue
+            f, a = fields
+            if len(f) > MAX_LEN or len(a) > MAX_LEN or not RATIO_RANGE[0] <= len(a) / len(f) <= RATIO_RANGE[1]:
+                bad += 1
+    check(bad == 0 and n > 0, f"{path.name}: {n:,} pieces, {bad} badly formed or out of limits")
+    return n
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "data" / "processed")
+    out = ap.parse_args().out
+    report = json.loads((out / "split_report.json").read_text(encoding="utf-8"))
+    per = report["per_split"]
+
+    print("== 1. The split")
+    asg = pd.read_csv(out / "assignments.csv")
+    check(not asg["ID"].duplicated().any(), f"every ID appears once in assignments ({len(asg):,} documents)")
+    counts = asg["split"].value_counts().to_dict()
+    info(f"documents per split: {counts}")
+    docs = {s: pd.read_csv(out / f"{s}_docs.csv", dtype={"Franco": str, "Egyptian": str}, keep_default_na=False)
+            for s in ("dev", "devmini", "test_internal")}
+    check(len(docs["dev"]) == N_DEV and len(docs["test_internal"]) == N_TEST and len(docs["devmini"]) == N_DEVMINI,
+          f"sizes: dev {len(docs['dev'])}, devmini {len(docs['devmini'])}, test_internal {len(docs['test_internal'])}")
+    dev, mini, test = (set(docs[s]["ID"]) for s in ("dev", "devmini", "test_internal"))
+    train = set(asg.loc[asg["split"] == "train", "ID"])
+    check(not (dev & test) and not (dev & train) and not (test & train), "no document is in two of train / dev / test")
+    check(mini <= dev and list(docs["devmini"]["ID"]) == list(docs["dev"]["ID"][:N_DEVMINI]),
+          "devmini = the first 200 dev documents")
+    check(all(docs[s]["Franco"].str.strip().ne("").all() and docs[s]["Egyptian"].str.strip().ne("").all()
+              for s in docs), "no empty documents in dev / test")
+
+    print("== 2. Duplicates")
+    train_hashes = set(asg.loc[asg["split"] == "train", "hash"])
+    for s in ("dev", "test_internal"):
+        hashes = docs[s]["Franco"].map(_text_hash)
+        check(hashes.tolist() == asg.set_index("ID").loc[docs[s]["ID"], "hash"].tolist(),
+              f"{s}: fingerprints match the assignments")
+        leak = hashes.isin(train_hashes).sum()
+        check(leak == 0, f"{s}: {leak} documents whose Franco text also appears in train")
+    info(f"exact duplicates set aside: {counts.get('duplicate', 0)}, empty documents skipped: {counts.get('empty', 0)}")
+
+    print("== 3. Do dev and test look like train?  (per document)")
+    rows = {}
+    for s in ("train", "dev", "test_internal"):
+        st = per[s]
+        kept = st["status_ok"]
+        rows[s] = {
+            "Franco chars": st["franco_chars"] / st["docs"],
+            "lines": st["franco_lines"] / st["docs"],
+            "line mismatch %": 100 * st.get("status_line_mismatch", 0) / st["docs"],
+            "pieces per kept doc": st["pieces"] / kept,
+        }
+    table = pd.DataFrame(rows).round(2)
+    print(table.to_string())
+    for s in ("dev", "test_internal"):
+        worst = max(abs(rows[s][k] / rows["train"][k] - 1) for k in ("Franco chars", "lines", "pieces per kept doc"))
+        check(worst < 0.10, f"{s}: averages within 10% of train (largest gap {worst:.1%})")
+
+    print("== 4. The cutting")
+    t = per["train"]
+    check(t.get("rebuild_failed", 0) == 0,
+          f"pieces glue back to the original text: {t.get('rebuild_failed', 0)} failures in {t['rebuild_checked']:,} documents")
+    kept_pieces = t["pieces"]
+    dropped = t["too_long"] + t["bad_ratio"]
+    info(f"train documents: {t['docs']:,} | kept {t['status_ok'] / t['docs']:.1%} | "
+         f"line mismatch {t.get('status_line_mismatch', 0) / t['docs']:.1%} | last line dropped (cut off) {t['truncated']:,}")
+    info(f"train pieces: {kept_pieces:,} kept | dropped {dropped / (kept_pieces + dropped):.2%} "
+         f"(too long {t['too_long']:,}, bad ratio {t['bad_ratio']:,}) | lines kept whole {t['lines_whole']:,}")
+    share_2m = t["pieces_train_2m"] / kept_pieces
+    share_100k = t["pieces_train_100k"] / kept_pieces
+    check(abs(share_2m - TRAIN_SHARE) < 0.01 and abs(share_100k - SMALL_SHARE) < 0.002,
+          f"sampling: train_2m has {share_2m:.2%} of pieces, train_100k {share_100k:.2%}")
+    mism = t.get("status_line_mismatch", 0)
+    info(f"merged-lines idea: {t.get('recoverable_docs', 0):,} of {mism:,} line-mismatch documents "
+         f"({t.get('recoverable_docs', 0) / max(mism, 1):.0%}) have equal sentence totals, "
+         f"giving {t.get('recoverable_pieces', 0):,} extra pieces ({t.get('recoverable_pieces', 0) / kept_pieces:.1%} more)")
+
+    print("== 5. The files")
+    for name, n in report["files"].items():
+        if name.endswith("_docs"):
+            continue
+        got = check_pieces_file(out / f"{name}.tsv")
+        if got != n:
+            check(False, f"{name}: report says {n:,} lines, file has {got:,}")
+    reviews = sorted(p.name for p in (out / "review").glob("*.tsv"))
+    info(f"review samples to read by hand: {', '.join(reviews)}")
+
+    print(f"\n{'ALL CHECKS PASSED' if failed == 0 else f'{failed} CHECK(S) FAILED'}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
