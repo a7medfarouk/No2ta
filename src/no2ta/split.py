@@ -22,11 +22,14 @@ Stages
           split_report.json.
 
 Outputs in data/processed/
-  train_2m.tsv, train_100k.tsv                pieces, "franco<TAB>arabic"
-  {dev,devmini,test_internal}_docs.csv        whole raw documents (ID, Franco, Egyptian)
-  {dev,devmini,test_internal}_pieces.tsv      aligned pieces, for quick loss checks
-  review/*.tsv                                50 random examples of each kind, to read by hand
-  split_report.json                           every count, to check the numbers
+  assignments.csv                    which set each document went to
+  split_report.json                  every count, to check the numbers
+  raw_docs/{dev,devmini,test_internal}.csv
+                                     whole documents, NOT cleaned: the answer key (ID, Franco, Egyptian)
+  pieces/{train_2m,train_100k}.tsv   cleaned + cut training pairs, "franco<TAB>arabic"
+  pieces/{dev,devmini,test_internal}.tsv
+                                     cleaned + cut pairs, for quick loss checks
+  review/*.tsv                       50 random examples of each kind, to read by hand
 
 Same code + same seed -> same files on every machine.
 """
@@ -52,6 +55,8 @@ from no2ta.pieces import MAX_LEN, RATIO_RANGE, cut_training_pair, nonblank_lines
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw" / "dataset.csv"
 OUT = ROOT / "data" / "processed"
+RAW_DOCS = "raw_docs"     # subfolder of OUT
+PIECES = "pieces"         # subfolder of OUT
 
 SEED = 42
 N_DEV = 2_000
@@ -156,8 +161,8 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
     eval_docs = {s: [] for s in EVAL_SPLITS}
     eval_pieces = {s: [] for s in EVAL_SPLITS}
 
-    with open(work / f"train_2m.{part}.tsv", "w", encoding="utf-8") as big, \
-         open(work / f"train_100k.{part}.tsv", "w", encoding="utf-8") as small:
+    with open(work / f"train_2m.{part}.tsv", "w", encoding="utf-8", newline="\n") as big, \
+         open(work / f"train_100k.{part}.tsv", "w", encoding="utf-8", newline="\n") as small:
         for c, chunk in enumerate(_chunks(raw)):
             if c % nparts != part:
                 continue
@@ -221,7 +226,7 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
 # ------------------------------------------------------------------ merge ---
 
 def _write_pieces(path: Path, rows) -> int:
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         for f, a in rows:
             fh.write(f"{f}\t{a}\n")
     return len(rows)
@@ -229,36 +234,39 @@ def _write_pieces(path: Path, rows) -> int:
 
 def merge(out: Path, work: Path, nparts: int = 1) -> dict:
     parts = [pickle.load(open(work / f"part{k}.pkl", "rb")) for k in range(nparts)]
+    raw_dir, pieces_dir = out / RAW_DOCS, out / PIECES
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    pieces_dir.mkdir(parents=True, exist_ok=True)
 
-    lines = {}
+    lines = {}  # file path (relative to out) -> number of documents or pieces
     for name in ("train_2m", "train_100k"):
-        with open(out / f"{name}.tsv", "wb") as dst:
+        with open(pieces_dir / f"{name}.tsv", "wb") as dst:
             for k in range(nparts):
                 with open(work / f"{name}.{k}.tsv", "rb") as src:
                     shutil.copyfileobj(src, dst)
-        with open(out / f"{name}.tsv", "rb") as fh:
-            lines[name] = sum(1 for _ in fh)
+        with open(pieces_dir / f"{name}.tsv", "rb") as fh:
+            lines[f"{PIECES}/{name}.tsv"] = sum(1 for _ in fh)
 
     for split in EVAL_SPLITS:
         docs = sorted((d for p in parts for d in p["eval_docs"][split]), key=lambda d: d[0])
         pieces = sorted((x for p in parts for x in p["eval_pieces"][split]), key=lambda x: x[0])
         frame = pd.DataFrame([d[1:] for d in docs], columns=["ID", "Franco", "Egyptian"])
-        frame.to_csv(out / f"{split}_docs.csv", index=False)
-        lines[f"{split}_docs"] = len(frame)
-        lines[f"{split}_pieces"] = _write_pieces(out / f"{split}_pieces.tsv", [x[2:] for x in pieces])
+        frame.to_csv(raw_dir / f"{split}.csv", index=False)
+        lines[f"{RAW_DOCS}/{split}.csv"] = len(frame)
+        lines[f"{PIECES}/{split}.tsv"] = _write_pieces(pieces_dir / f"{split}.tsv", [x[2:] for x in pieces])
         if split == "dev":
             mini_ids = set(frame["ID"][:N_DEVMINI])
-            frame[frame["ID"].isin(mini_ids)].to_csv(out / "devmini_docs.csv", index=False)
-            lines["devmini_docs"] = len(mini_ids)
-            lines["devmini_pieces"] = _write_pieces(
-                out / "devmini_pieces.tsv", [x[2:] for x in pieces if x[1] in mini_ids])
+            frame[frame["ID"].isin(mini_ids)].to_csv(raw_dir / "devmini.csv", index=False)
+            lines[f"{RAW_DOCS}/devmini.csv"] = len(mini_ids)
+            lines[f"{PIECES}/devmini.tsv"] = _write_pieces(
+                pieces_dir / "devmini.tsv", [x[2:] for x in pieces if x[1] in mini_ids])
 
     review_dir = out / "review"
     review_dir.mkdir(exist_ok=True)
     categories = sorted({c for p in parts for c in p["review"]})
     for cat in categories:
         items = sorted((-neg_u, item) for p in parts for neg_u, item in p["review"].get(cat, []))
-        with open(review_dir / f"{cat}.tsv", "w", encoding="utf-8") as fh:
+        with open(review_dir / f"{cat}.tsv", "w", encoding="utf-8", newline="\n") as fh:
             fh.write("ID\tfranco\tarabic\n")
             for _, (doc_id, f, a) in items[:N_REVIEW]:
                 fh.write(f"{doc_id}\t{f}\t{a}\n")
@@ -302,6 +310,8 @@ def main() -> None:
         cut(args.raw, args.out, work, 0, 1)
     if args.stage in ("merge", "all"):
         merge(args.out, work, args.nparts if args.stage == "merge" else 1)
+    if args.stage == "all" and args.work is None:
+        shutil.rmtree(work, ignore_errors=True)  # the part files are only needed between stages
 
 
 if __name__ == "__main__":

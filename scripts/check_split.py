@@ -17,8 +17,9 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from no2ta.pieces import MAX_LEN, RATIO_RANGE  # noqa: E402
-from no2ta.split import N_DEV, N_DEVMINI, N_TEST, SMALL_SHARE, TRAIN_SHARE, _text_hash  # noqa: E402
+from no2ta.normalize import normalize_arabic, normalize_franco  # noqa: E402
+from no2ta.pieces import MAX_LEN, RATIO_RANGE, cut_for_prediction, glue  # noqa: E402
+from no2ta.split import N_DEV, N_DEVMINI, N_TEST, PIECES, RAW_DOCS, SMALL_SHARE, TRAIN_SHARE, _text_hash  # noqa: E402
 
 failed = 0
 
@@ -46,7 +47,7 @@ def check_pieces_file(path: Path) -> int:
             f, a = fields
             if len(f) > MAX_LEN or len(a) > MAX_LEN or not RATIO_RANGE[0] <= len(a) / len(f) <= RATIO_RANGE[1]:
                 bad += 1
-    check(bad == 0 and n > 0, f"{path.name}: {n:,} pieces, {bad} badly formed or out of limits")
+    check(bad == 0 and n > 0, f"{path.parent.name}/{path.name}: {n:,} pieces, {bad} badly formed or out of limits")
     return n
 
 
@@ -62,7 +63,7 @@ def main() -> None:
     check(not asg["ID"].duplicated().any(), f"every ID appears once in assignments ({len(asg):,} documents)")
     counts = asg["split"].value_counts().to_dict()
     info(f"documents per split: {counts}")
-    docs = {s: pd.read_csv(out / f"{s}_docs.csv", dtype={"Franco": str, "Egyptian": str}, keep_default_na=False)
+    docs = {s: pd.read_csv(out / RAW_DOCS / f"{s}.csv", dtype={"Franco": str, "Egyptian": str}, keep_default_na=False)
             for s in ("dev", "devmini", "test_internal")}
     check(len(docs["dev"]) == N_DEV and len(docs["test_internal"]) == N_TEST and len(docs["devmini"]) == N_DEVMINI,
           f"sizes: dev {len(docs['dev'])}, devmini {len(docs['devmini'])}, test_internal {len(docs['test_internal'])}")
@@ -120,11 +121,33 @@ def main() -> None:
          f"({t.get('recoverable_docs', 0) / max(mism, 1):.0%}) have equal sentence totals, "
          f"giving {t.get('recoverable_pieces', 0):,} extra pieces ({t.get('recoverable_pieces', 0) / kept_pieces:.1%} more)")
 
-    print("== 5. The files")
+    print("== 5. Prediction cut and glue on the real dev / test documents")
+    for s in ("dev", "test_internal"):
+        franco_bad = arabic_bad = too_long = n_pieces = 0
+        for f_raw, a_raw in zip(docs[s]["Franco"], docs[s]["Egyptian"]):
+            # Franco: the real prediction path (clean, cut, put back with the saved separators).
+            franco = normalize_franco(f_raw)
+            cut = cut_for_prediction(franco)
+            n_pieces += len(cut)
+            too_long += sum(len(p) > MAX_LEN for p, _ in cut)
+            if glue([p for p, _ in cut], [sep for _, sep in cut]) != franco:
+                franco_bad += 1
+            # Arabic: same cut and glue on Arabic text (Arabic punctuation, right-to-left).
+            arabic = normalize_arabic(a_raw, unify_digits=False)
+            cut = cut_for_prediction(arabic)
+            if glue([p for p, _ in cut], [sep for _, sep in cut]) != arabic:
+                arabic_bad += 1
+        n = len(docs[s])
+        check(franco_bad == 0 and too_long == 0,
+              f"{s}: Franco cut + glue rebuilds {n - franco_bad} of {n} documents exactly; "
+              f"{n_pieces:,} pieces, {too_long} over {MAX_LEN} chars")
+        check(arabic_bad == 0, f"{s}: the same cut + glue on the Arabic rebuilds {n - arabic_bad} of {n} documents exactly")
+
+    print("== 6. The files")
     for name, n in report["files"].items():
-        if name.endswith("_docs"):
+        if not name.startswith(PIECES + "/"):
             continue
-        got = check_pieces_file(out / f"{name}.tsv")
+        got = check_pieces_file(out / name)
         if got != n:
             check(False, f"{name}: report says {n:,} lines, file has {got:,}")
     reviews = sorted(p.name for p in (out / "review").glob("*.tsv"))
