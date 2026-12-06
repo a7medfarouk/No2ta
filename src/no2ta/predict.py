@@ -1,0 +1,90 @@
+"""Turn Franco documents into Arabic documents with any model.
+
+The same path for dev, test and the hidden test set:
+    clean (normalize.py) -> cut into pieces (pieces.py) -> translate every
+    piece with the model -> glue each document back with its own separators.
+
+A model is anything with translate(list_of_pieces) -> list_of_arabic_pieces,
+returning one output per input, in the same order.
+
+Command line (input: a CSV with ID and Franco; output: a CSV with ID and Egyptian):
+    python -m no2ta.predict --model lookup                       # dev, default files
+    python -m no2ta.predict --model lookup --input hidden_test.csv --output submission.csv
+    python -m no2ta.predict --model lookup --build               # (re)build the lookup first
+Then score:  python -m no2ta.metrics --pred predictions/dev_lookup.csv
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+from pathlib import Path
+from typing import Callable, Sequence
+
+import pandas as pd
+
+from no2ta.normalize import normalize_franco
+from no2ta.pieces import cut_for_prediction, glue, read_pieces
+
+ROOT = Path(__file__).resolve().parents[2]
+PROCESSED = ROOT / "data" / "processed"
+DEFAULT_INPUT = PROCESSED / "test_like" / "dev.csv"
+LOOKUP_PATH = ROOT / "checkpoints" / "lookup.json"
+
+
+def translate_documents(franco_docs: Sequence[str], translate: Callable[[list[str]], list[str]],
+                        batch_size: int = 4096) -> list[str]:
+    """Clean, cut, translate and glue whole Franco documents. Output order = input order."""
+    cuts = [cut_for_prediction(normalize_franco(doc)) for doc in franco_docs]
+    flat = [piece for cut in cuts for piece, _ in cut]
+    outputs: list[str] = []
+    for start in range(0, len(flat), batch_size):
+        batch = flat[start:start + batch_size]
+        result = translate(batch)
+        if len(result) != len(batch):
+            raise ValueError(f"the model returned {len(result)} outputs for {len(batch)} pieces")
+        outputs.extend(result)
+    docs, k = [], 0
+    for cut in cuts:
+        docs.append(glue(outputs[k:k + len(cut)], [sep for _, sep in cut]))
+        k += len(cut)
+    return docs
+
+
+def load_model(name: str, build: bool = False):
+    if name == "lookup":
+        from no2ta.models.baselines import WordLookup
+        if build or not LOOKUP_PATH.exists():
+            start = time.time()
+            model = WordLookup.build(read_pieces(PROCESSED / "pieces" / "train_2m.tsv"))
+            model.save(LOOKUP_PATH)
+            print(f"built the lookup from train_2m: {len(model.words):,} words in {time.time() - start:.0f}s -> {LOOKUP_PATH}")
+            return model
+        return WordLookup.load(LOOKUP_PATH)
+    raise ValueError(f"unknown model {name!r} (available: lookup)")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Translate Franco documents to Arabic with a model.")
+    ap.add_argument("--model", default="lookup")
+    ap.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="CSV with ID and Franco (default: test-like dev)")
+    ap.add_argument("--output", type=Path, help="CSV to write (default: predictions/<input name>_<model>.csv)")
+    ap.add_argument("--build", action="store_true", help="rebuild the model's files first (lookup)")
+    args = ap.parse_args()
+
+    model = load_model(args.model, args.build)
+    docs = pd.read_csv(args.input, dtype={"Franco": str}, keep_default_na=False)
+    start = time.time()
+    arabic = translate_documents(list(docs["Franco"]), model.translate)
+    seconds = time.time() - start
+    output = args.output or ROOT / "predictions" / f"{args.input.stem}_{args.model}.csv"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"ID": docs["ID"], "Egyptian": arabic}).to_csv(output, index=False)
+    print(f"translated {len(docs):,} documents in {seconds:.1f}s -> {output}")
+    if hasattr(model, "unknown_share"):
+        pieces = [p for doc in docs["Franco"] for p, _ in cut_for_prediction(normalize_franco(doc))]
+        print(f"unknown words: {model.unknown_share(pieces):.1%}")
+
+
+if __name__ == "__main__":
+    main()
