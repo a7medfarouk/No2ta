@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,7 +20,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from no2ta.normalize import normalize_arabic, normalize_franco  # noqa: E402
 from no2ta.pieces import MAX_LEN, RATIO_RANGE, cut_for_prediction, glue  # noqa: E402
-from no2ta.split import N_DEV, N_DEVMINI, N_TEST, PIECES, RAW_DOCS, SMALL_SHARE, TRAIN_SHARE, _text_hash  # noqa: E402
+from no2ta.normalize import EMOJI  # noqa: E402
+from no2ta.special import ARABIC_LETTER, OTHER_SCRIPT  # noqa: E402
+from no2ta.split import N_DEV, N_DEVMINI, N_TEST, PIECES, RAW_DOCS, SMALL_SHARE, TEST_LIKE, TRAIN_SHARE, _text_hash  # noqa: E402
 
 failed = 0
 
@@ -34,9 +37,30 @@ def info(message: str) -> None:
     print("INFO  " + message)
 
 
+LATIN = re.compile(r"[A-Za-z]")
+WESTERN_DIGIT = re.compile(r"[0-9]")
+
+
+def test_like_problems(franco: str, arabic: str) -> list[str]:
+    """What would not be allowed in the hidden test (TA notes)."""
+    problems = []
+    if ARABIC_LETTER.search(franco):
+        problems.append("Arabic letters in the Franco")
+    if LATIN.search(arabic):
+        problems.append("English letters in the Arabic")
+    if WESTERN_DIGIT.search(arabic):
+        problems.append("Western digits in the Arabic")
+    if EMOJI.search(franco) or EMOJI.search(arabic):
+        problems.append("emojis")
+    if OTHER_SCRIPT.search(franco) or OTHER_SCRIPT.search(arabic):
+        problems.append("other scripts")
+    return problems
+
+
 def check_pieces_file(path: Path) -> int:
-    """Every line: exactly one tab, both sides non-empty, length and ratio limits."""
+    """Every line: one tab, both sides non-empty, length and ratio limits, and test-like content."""
     n = bad = 0
+    content = {}
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             n += 1
@@ -47,7 +71,12 @@ def check_pieces_file(path: Path) -> int:
             f, a = fields
             if len(f) > MAX_LEN or len(a) > MAX_LEN or not RATIO_RANGE[0] <= len(a) / len(f) <= RATIO_RANGE[1]:
                 bad += 1
-    check(bad == 0 and n > 0, f"{path.parent.name}/{path.name}: {n:,} pieces, {bad} badly formed or out of limits")
+            for problem in test_like_problems(f, a):
+                content[problem] = content.get(problem, 0) + 1
+    name = f"{path.parent.name}/{path.name}"
+    check(bad == 0 and n > 0, f"{name}: {n:,} pieces, {bad} badly formed or out of limits")
+    check(not content, f"{name}: no Arabic letters in the Franco, no English letters, Western digits, emojis or other scripts"
+                       f" in the Arabic {'' if not content else content}")
     return n
 
 
@@ -116,6 +145,10 @@ def main() -> None:
     share_100k = t["pieces_train_100k"] / kept_pieces
     check(abs(share_2m - TRAIN_SHARE) < 0.01 and abs(share_100k - SMALL_SHARE) < 0.002,
           f"sampling: train_2m has {share_2m:.2%} of pieces, train_100k {share_100k:.2%}")
+    drops = {k[5:]: v for k, v in t.items() if k.startswith("drop_")}
+    fixes = {k[4:]: v for k, v in t.items() if k.startswith("fix_")}
+    info(f"special-case drops (pieces): {drops}")
+    info(f"special-case fixes (pieces): {fixes} | documents with emojis: {t.get('docs_with_emoji', 0):,}")
     mism = t.get("status_line_mismatch", 0)
     info(f"merged-lines idea: {t.get('recoverable_docs', 0):,} of {mism:,} line-mismatch documents "
          f"({t.get('recoverable_docs', 0) / max(mism, 1):.0%}) have equal sentence totals, "
@@ -133,7 +166,7 @@ def main() -> None:
             if glue([p for p, _ in cut], [sep for _, sep in cut]) != franco:
                 franco_bad += 1
             # Arabic: same cut and glue on Arabic text (Arabic punctuation, right-to-left).
-            arabic = normalize_arabic(a_raw, unify_digits=False)
+            arabic = normalize_arabic(a_raw)
             cut = cut_for_prediction(arabic)
             if glue([p for p, _ in cut], [sep for _, sep in cut]) != arabic:
                 arabic_bad += 1
@@ -143,7 +176,25 @@ def main() -> None:
               f"{n_pieces:,} pieces, {too_long} over {MAX_LEN} chars")
         check(arabic_bad == 0, f"{s}: the same cut + glue on the Arabic rebuilds {n - arabic_bad} of {n} documents exactly")
 
-    print("== 6. The files")
+    print("== 6. The test-like answer keys (what we score against)")
+    like = {s: pd.read_csv(out / TEST_LIKE / f"{s}.csv", dtype={"Franco": str, "Egyptian": str}, keep_default_na=False)
+            for s in ("dev", "devmini", "test_internal")}
+    for s in ("dev", "test_internal"):
+        mostly = per[s].get("test_like_left_out_mostly_arabic", 0)
+        other = per[s].get("test_like_left_out_other_script", 0)
+        check(len(like[s]) + mostly + other == len(docs[s]) and set(like[s]["ID"]) <= set(docs[s]["ID"]),
+              f"{s}: {len(like[s]):,} test-like documents + {mostly} left out (Franco mostly Arabic)"
+              f" + {other} left out (other scripts) = {len(docs[s]):,}")
+        problems = {}
+        for f, a in zip(like[s]["Franco"], like[s]["Egyptian"]):
+            for problem in test_like_problems(f, a):
+                problems[problem] = problems.get(problem, 0) + 1
+        check(not problems, f"{s}: test-like documents have no Arabic letters in the Franco and no English letters,"
+                            f" Western digits, emojis or other scripts in the Arabic {'' if not problems else problems}")
+    check(list(like["devmini"]["ID"]) == [i for i in docs["devmini"]["ID"] if i in set(like["dev"]["ID"])],
+          f"devmini test-like = the test-like versions of the devmini documents ({len(like['devmini'])})")
+
+    print("== 7. The files")
     for name, n in report["files"].items():
         if not name.startswith(PIECES + "/"):
             continue

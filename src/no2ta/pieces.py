@@ -9,7 +9,9 @@ Training (both sides, already normalized):
      pair is dropped.
   3. Line: if both sides have the same number of sentences, the line is cut
      into sentence pairs; otherwise the whole line is kept as one piece.
-  4. Piece: dropped if either side is longer than MAX_LEN, or if the
+  4. Piece: the special-case rules (special.py, from the TA notes) drop it
+     or fix it (English words removed, Arabic-Indic digits).
+  5. Piece: dropped if either side is longer than MAX_LEN, or if the
      Arabic/Franco length ratio is outside RATIO_RANGE (likely a bad pair).
 
 Prediction (Franco only):
@@ -27,6 +29,9 @@ Numbers measured on a 5% sample of the dataset (27,148 documents):
 from __future__ import annotations
 
 import re
+from collections import Counter
+
+from no2ta.special import apply_rules
 
 MAX_LEN = 384             # max characters per piece, on either side
 RATIO_RANGE = (0.5, 1.5)  # allowed Arabic/Franco length ratio for training pieces
@@ -58,8 +63,10 @@ def cut_training_pair(franco: str, arabic: str) -> tuple[list[tuple[str, str]], 
     """
     info = {"status": "ok", "truncated": 0, "too_long": 0, "bad_ratio": 0,
             "lines_split": 0, "lines_whole": 0,
-            "kinds": [],     # per kept piece: "split", "single" or "whole" line
-            "dropped": []}   # (reason, franco, arabic) for every dropped piece
+            "kinds": [],         # per kept piece: "split", "single" or "whole" line
+            "dropped": [],       # (reason, franco, arabic) for every dropped piece
+            "special": Counter(),  # special-case drops, by reason
+            "fixes": Counter()}    # special-case fixes, by kind
     f_lines, a_lines = nonblank_lines(franco), nonblank_lines(arabic)
     if not f_lines or not a_lines:
         info["status"] = "empty"
@@ -83,7 +90,13 @@ def cut_training_pair(franco: str, arabic: str) -> tuple[list[tuple[str, str]], 
             pairs = [(f_line, a_line)]
             kind = "whole"
             info["lines_whole"] += 1
-        for f, a in pairs:
+        for f_orig, a_orig in pairs:
+            f, a, reason, fixes = apply_rules(f_orig, a_orig)
+            if reason:
+                info["special"][reason] += 1
+                info["dropped"].append((reason, f_orig, a_orig))
+                continue
+            info["fixes"].update(fixes)
             if len(f) > MAX_LEN or len(a) > MAX_LEN:
                 info["too_long"] += 1
                 info["dropped"].append(("too_long", f, a))

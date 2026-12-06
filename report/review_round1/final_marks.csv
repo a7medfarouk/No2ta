@@ -1,0 +1,351 @@
+file,row,document_id,verdict,marked_by,claude_verdict,claude_reason
+kept_split,1,228774,ok,teammate_2,ok,Faithful transliteration.
+kept_split,2,115246,ok,teammate_2,ok,Faithful transliteration.
+kept_split,3,105514,ok,teammate_2,ok,Faithful transliteration.
+kept_split,4,7658,ok,teammate_2,noise,3a2ela (عيلة) became الأسرة: reworded.
+kept_split,5,314414,ok,teammate_2,ok,Faithful transliteration.
+kept_split,6,346846,ok,teammate_2,ok,"Formal Arabic, but the Franco follows it word for word."
+kept_split,7,281073,ok,teammate_2,ok,Faithful transliteration.
+kept_split,8,128620,ok,teammate_2,ok,Faithful transliteration.
+kept_split,9,241134,ok,teammate_2,ok,Faithful transliteration.
+kept_split,10,353061,noise,teammate_2,noise,t7t (تحت) became أدنى: translated.
+kept_split,11,363074,ok,teammate_2,noise,5ososan should be خصوصاً; target has the typo خصوصي.
+kept_split,12,167787,noise,teammate_2,noise,rb6 vs رتب and al3arfa vs المعروفة don't match.
+kept_split,13,492783,ok,teammate_2,ok,Faithful transliteration.
+kept_split,14,57694,ok,teammate_2,ok,Faithful transliteration.
+kept_split,15,65946,ok,teammate_2,noise,e7sas el e7sas became إحساس الإثارة: reworded.
+kept_split,16,147679,noise,teammate_2,noise,Franco is already in Arabic letters.
+kept_split,17,22899,noise,teammate_2,noise,Target rewritten in formal Arabic (هذا، لا ... فقط).
+kept_split,18,154304,ok,teammate_2,ok,Faithful transliteration.
+kept_split,19,314201,ok,teammate_2,ok,Faithful transliteration.
+kept_split,20,531049,noise,teammate_2,noise,edges hena vs اضغط هنا: Franco word doesn't match.
+kept_split,21,477512,noise,teammate_2,noise,Franco is already in Arabic letters.
+kept_split,22,447117,noise,teammate_2,ok,Faithful transliteration.
+kept_split,23,164272,ok,teammate_2,ok,Faithful transliteration.
+kept_split,24,57577,ok,teammate_2,noise,bet2adem vs بتتطور: different word.
+kept_split,25,181212,ok,teammate_2,ok,Faithful transliteration.
+kept_split,26,99010,ok,teammate_2,noise,tet2akad vs تضمن: different word.
+kept_split,27,189183,ok,teammate_2,ok,Faithful transliteration.
+kept_split,28,416170,noise,teammate_2,noise,Bas → لكن and ted7at → تضغط: reworded.
+kept_split,29,124799,noise,teammate_2,noise,7asheish vs حشرات: different word.
+kept_split,30,47516,ok,teammate_2,ok,Faithful transliteration.
+kept_split,31,186055,noise,teammate_2,noise,Bema en → بينما: reworded.
+kept_split,32,191427,ok,teammate_2,ok,Faithful transliteration.
+kept_split,33,193552,ok,teammate_2,ok,Faithful transliteration.
+kept_split,34,184482,ok,teammate_2,ok,Faithful transliteration.
+kept_split,35,31535,ok,teammate_2,ok,Faithful transliteration.
+kept_split,36,52025,noise,teammate_2,ok,Faithful transliteration.
+kept_split,37,231493,ok,teammate_2,ok,Faithful transliteration.
+kept_split,38,423159,noise,teammate_2,ok,Faithful transliteration.
+kept_split,39,403131,ok,teammate_2,ok,Faithful transliteration.
+kept_split,40,55706,ok,teammate_2,ok,Faithful transliteration.
+kept_split,41,510854,noise,teammate_2,ok,Faithful transliteration.
+kept_split,42,293018,ok,teammate_2,ok,Faithful transliteration.
+kept_split,43,5066,ok,teammate_2,ok,Faithful transliteration.
+kept_split,44,495801,ok,teammate_2,ok,Faithful transliteration.
+kept_split,45,7111,noise,teammate_2,noise,Several words reworded (tary3 t7'fy → طريق الحد من تدفق).
+kept_split,46,325072,ok,teammate_2,ok,Faithful transliteration.
+kept_split,47,404210,ok,teammate_2,ok,Faithful transliteration.
+kept_split,48,228699,noise,teammate_2,ok,Faithful transliteration.
+kept_split,49,213098,ok,teammate_2,ok,Bader → بودر: small name spelling.
+kept_split,50,55884,ok,teammate_2,ok,Faithful transliteration.
+kept_single,1,115830,noise,teammate_2,noise,mawade3 → المقالات and da → هذا: reworded.
+kept_single,2,234601,ok,teammate_2,ok,Faithful transliteration.
+kept_single,3,471183,ok,teammate_2,noise,Target adds (Boston Globe).
+kept_single,4,151844,ok,teammate_2,ok,Faithful transliteration.
+kept_single,5,523906,noise,teammate_2,noise,"Egyptian Franco, target rewritten in formal Arabic."
+kept_single,6,412421,ok,teammate_2,ok,Faithful transliteration.
+kept_single,7,492208,ok,teammate_2,ok,Faithful transliteration.
+kept_single,8,451185,ok,teammate_2,ok,Faithful transliteration.
+kept_single,9,415926,ok,teammate_2,noise,3an → حول: reworded.
+kept_single,10,175314,ok,teammate_2,ok,Faithful transliteration.
+kept_single,11,492529,ok,teammate_2,ok,Faithful transliteration.
+kept_single,12,488972,noise,teammate_2,ok,Faithful transliteration.
+kept_single,13,75543,noise,teammate_2,noise,Opening rewritten (لغة سلبية); only the end matches.
+kept_single,14,320404,ok,teammate_2,ok,Faithful transliteration.
+kept_single,15,98657,noise,teammate_2,noise,Franco is already in Arabic letters (exact copy).
+kept_single,16,88647,ok,teammate_2,ok,Faithful transliteration.
+kept_single,17,507108,ok,teammate_2,noise,tar7na → تراثنا: Franco typo.
+kept_single,18,127501,ok,teammate_2,noise,ba3daha → بعضها and bas → لكن.
+kept_single,19,362221,ok,teammate_2,ok,Faithful transliteration.
+kept_single,20,32185,ok,teammate_2,ok,Faithful transliteration.
+kept_single,21,274758,noise,teammate_2,ok,Faithful transliteration.
+kept_single,22,402964,ok,teammate_2,ok,Faithful transliteration.
+kept_single,23,434640,ok,teammate_2,ok,Faithful transliteration.
+kept_single,24,442735,ok,teammate_2,ok,Faithful transliteration.
+kept_single,25,309779,noise,teammate_2,ok,Faithful transliteration.
+kept_single,26,172145,noise,teammate_2,ok,Faithful transliteration.
+kept_single,27,399253,noise,teammate_2,ok,Faithful transliteration.
+kept_single,28,395685,noise,teammate_2,noise,2'arand → أبريل: Franco word garbled.
+kept_single,29,14589,noise,teammate_2,ok,Faithful transliteration.
+kept_single,30,209034,ok,teammate_2,ok,Faithful transliteration.
+kept_single,31,397262,ok,teammate_2,ok,Faithful transliteration.
+kept_single,32,194030,noise,teammate_2,ok,Faithful transliteration.
+kept_single,33,38601,ok,teammate_2,ok,Faithful transliteration.
+kept_single,34,61107,noise,teammate_2,ok,Faithful transliteration.
+kept_single,35,467759,ok,teammate_2,ok,Faithful transliteration.
+kept_single,36,405352,ok,teammate_2,ok,Faithful transliteration.
+kept_single,37,334856,ok,teammate_2,ok,Faithful transliteration.
+kept_single,38,178122,noise,teammate_2,ok,Faithful transliteration.
+kept_single,39,324195,ok,teammate_2,ok,Faithful transliteration.
+kept_single,40,282558,ok,teammate_2,ok,Faithful transliteration.
+kept_single,41,269739,noise,teammate_2,noise,me3'a / eltara → معهد / الطاقة: Franco typos.
+kept_single,42,75330,noise,teammate_2,ok,Faithful transliteration.
+kept_single,43,405660,noise,teammate_2,noise,"bey2ol → بيسأل, and the target is fully diacritized."
+kept_single,44,359101,noise,teammate_2,noise,masdar → مصطلح: different word.
+kept_single,45,515246,ok,claude,ok,Faithful transliteration.
+kept_single,46,259824,ok,teammate_2,ok,Faithful transliteration.
+kept_single,47,479197,noise,teammate_2,ok,Faithful transliteration.
+kept_single,48,521516,ok,teammate_2,ok,Faithful transliteration.
+kept_single,49,62569,ok,teammate_2,ok,Faithful transliteration.
+kept_single,50,273366,noise,teammate_2,ok,Faithful transliteration.
+kept_whole,1,501482,noise,teammate_1,noise,elfr2 (الفراخ) → الدجاج: translated.
+kept_whole,2,321294,noise,teammate_1,noise,game3et → جثة: words don't match.
+kept_whole,3,137618,wrong,teammate_1,wrong,Different paragraphs (turtles vs Lobos island).
+kept_whole,4,62450,noise,teammate_1,noise,Numbering '2. 2.' vs '2.'
+kept_whole,5,257203,noise,teammate_1,noise,"Target longer, formal Arabic with an extra phrase."
+kept_whole,6,19244,noise,teammate_1,ok,Faithful transliteration.
+kept_whole,7,239220,noise,teammate_1,noise,Target is missing spaces (والوقتعلى).
+kept_whole,8,303800,ok,teammate_1,noise,Wekda → إلخ: reworded.
+kept_whole,9,353444,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,10,57380,noise,teammate_1,noise,One author name differs.
+kept_whole,11,499222,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,12,520157,ok,teammate_1,noise,Franco is already in Arabic letters.
+kept_whole,13,215201,ok,teammate_1,noise,List number '6.' became '-'.
+kept_whole,14,274577,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,15,204148,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,16,428511,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,17,206355,wrong,teammate_1,wrong,Arabic adds a whole extra sentence (في دي معاك حق ...) not in the Franco.
+kept_whole,18,416585,noise,teammate_1,noise,Reference endings differ ((PDF) vs (بي إس. جي زد)).
+kept_whole,19,261541,ok,claude,ok,Faithful transliteration.
+kept_whole,20,145551,noise,teammate_1,noise,Opening reworded (يا له من يوم ... المثير).
+kept_whole,21,519604,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,22,185648,noise,teammate_1,noise,List number '5.' dropped.
+kept_whole,23,458049,ok,teammate_1,noise,List number '7.' became '-'.
+kept_whole,24,304742,wrong,teammate_1,wrong,Completely different text.
+kept_whole,25,280747,noise,teammate_1,ok,Faithful transliteration.
+kept_whole,26,103960,ok,teammate_1,noise,List number '1.' dropped.
+kept_whole,27,536106,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,28,228004,ok,teammate_1,noise,List number '12.' dropped.
+kept_whole,29,240276,wrong,teammate_1,wrong,Different content (mouth sores vs skin itch).
+kept_whole,30,284390,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,31,71181,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,32,453568,noise,teammate_1,noise,List number '3.' dropped.
+kept_whole,33,52506,noise,teammate_1,noise,Leading '-' became '.'.
+kept_whole,34,135847,noise,teammate_1,noise,Franco is already in Arabic letters.
+kept_whole,35,180277,noise,teammate_1,noise,"'2.' became '(2)', and Fe → هناك."
+kept_whole,36,229765,noise,teammate_1,noise,List number '4.' became '-'.
+kept_whole,37,413813,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,38,508704,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,39,66716,noise,teammate_1,ok,Faithful transliteration.
+kept_whole,40,527990,noise,teammate_1,noise,"'23. 11.' vs '11.', plus formal Arabic (يقولون)."
+kept_whole,41,412625,noise,teammate_1,noise,List number '1.' dropped.
+kept_whole,42,541950,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,43,521300,noise,teammate_1,ok,Faithful transliteration.
+kept_whole,44,213059,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,45,453576,ok,teammate_1,ok,Faithful transliteration.
+kept_whole,46,483544,noise,teammate_1,ok,Faithful transliteration.
+kept_whole,47,261937,noise,teammate_1,ok,Faithful transliteration.
+kept_whole,48,245729,noise,teammate_1,noise,Word order changed (أسس الدكتور سيرينو).
+kept_whole,49,423263,noise,teammate_1,noise,Target drops all the periods.
+kept_whole,50,383544,ok,teammate_1,ok,Faithful transliteration.
+dropped_bad_ratio,1,210994,ok,teammate_2,ok,Letters A P spelled out: correct pair.
+dropped_bad_ratio,2,230887,noise,teammate_2,noise,Formal Arabic plus added words (هل، متلازمة ...).
+dropped_bad_ratio,3,2604,ok,teammate_2,ok,Letter W spelled out: correct pair.
+dropped_bad_ratio,4,350361,wrong,teammate_2,wrong,Two different references (3 vs 4).
+dropped_bad_ratio,5,320888,wrong,teammate_2,wrong,Franco is only the end of the Arabic.
+dropped_bad_ratio,6,215010,noise,teammate_2,noise,English translation added in brackets.
+dropped_bad_ratio,7,112994,noise,teammate_2,noise,'dw' → دبليو: odd Franco.
+dropped_bad_ratio,8,359433,noise,teammate_2,noise,Target adds extra detail.
+dropped_bad_ratio,9,499289,wrong,teammate_2,wrong,'Vol.' vs a book title.
+dropped_bad_ratio,10,211885,noise,teammate_2,noise,Target has junk (Omitir) and repeats.
+dropped_bad_ratio,11,508191,wrong,teammate_2,wrong,Different sentences.
+dropped_bad_ratio,12,533460,noise,teammate_2,noise,English translation added in brackets.
+dropped_bad_ratio,13,416226,noise,teammate_2,noise,Egyptian Arabic became formal Arabic.
+dropped_bad_ratio,14,112044,noise,teammate_2,noise,Target adds an extra clause.
+dropped_bad_ratio,15,482499,wrong,teammate_2,wrong,Franco is only the end of the Arabic.
+dropped_bad_ratio,16,228320,wrong,teammate_2,wrong,A formula vs an instruction.
+dropped_bad_ratio,17,478502,wrong,teammate_2,wrong,Different text.
+dropped_bad_ratio,18,63230,noise,teammate_2,noise,English translation added in brackets.
+dropped_bad_ratio,19,311261,noise,teammate_2,noise,Target expands the name.
+dropped_bad_ratio,20,415777,noise,teammate_2,noise,English translation added in brackets.
+dropped_bad_ratio,21,423929,noise,teammate_2,noise,Question reworded.
+dropped_bad_ratio,22,44358,wrong,teammate_2,wrong,Different text.
+dropped_bad_ratio,23,273158,noise,teammate_2,noise,English translation added in brackets.
+dropped_bad_ratio,24,105514,noise,teammate_2,noise,'8.' became '- 8.'
+dropped_bad_ratio,25,397394,noise,teammate_2,noise,Egyptian Arabic became formal Arabic.
+dropped_bad_ratio,26,91445,noise,teammate_2,noise,Formal Arabic plus extra words.
+dropped_bad_ratio,27,207496,wrong,teammate_2,wrong,Different list items (ج vs ب).
+dropped_bad_ratio,28,316172,ok,teammate_2,ok,Letter K spelled out: correct pair.
+dropped_bad_ratio,29,171491,noise,teammate_2,noise,Target adds a word (تود).
+dropped_bad_ratio,30,439837,ok,teammate_2,ok,Letter W spelled out: correct pair.
+dropped_bad_ratio,31,490113,noise,teammate_2,noise,Target drops the title.
+dropped_bad_ratio,32,242074,wrong,teammate_2,wrong,Different sentences.
+dropped_bad_ratio,33,123658,wrong,teammate_2,wrong,Different meaning.
+dropped_bad_ratio,34,432359,wrong,teammate_2,wrong,Arabic is only the last sentence.
+dropped_bad_ratio,35,73508,wrong,teammate_2,wrong,Arabic continues far past the Franco.
+dropped_bad_ratio,36,540000,noise,teammate_2,noise,Franco has an English gloss added.
+dropped_bad_ratio,37,206809,noise,teammate_2,noise,Target is repeated twice.
+dropped_bad_ratio,38,37520,ok,teammate_2,ok,Letters K V M spelled out: correct pair.
+dropped_bad_ratio,39,104070,wrong,teammate_2,wrong,Different text.
+dropped_bad_ratio,40,308965,ok,teammate_2,ok,Letter x spelled out: correct pair.
+dropped_bad_ratio,41,27396,noise,teammate_2,noise,Egyptian Arabic became formal Arabic.
+dropped_bad_ratio,42,309728,noise,teammate_2,noise,Egyptian → formal Arabic (ماذا يعني هذا).
+dropped_bad_ratio,43,207044,wrong,teammate_2,wrong,Different quote.
+dropped_bad_ratio,44,52306,wrong,teammate_2,wrong,A link vs an unrelated sentence.
+dropped_bad_ratio,45,327112,wrong,teammate_2,wrong,A table row vs a paragraph.
+dropped_bad_ratio,46,4019,noise,teammate_2,noise,Target adds a prefix.
+dropped_bad_ratio,47,151696,noise,teammate_2,noise,Target adds words (تم العثور على).
+dropped_bad_ratio,48,259946,noise,teammate_2,noise,Arabic-letter Franco; target adds a clause.
+dropped_bad_ratio,49,136096,wrong,teammate_2,wrong,Different list items.
+dropped_bad_ratio,50,92680,noise,teammate_2,ok,Letter j spelled out: correct pair.
+dropped_too_long,1,155782,noise,claude,noise,Target is in formal Arabic.
+dropped_too_long,2,442416,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,3,180705,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,4,85949,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,5,107429,noise,claude,noise,Target is in formal Arabic.
+dropped_too_long,6,212476,noise,claude,noise,Target is in formal Arabic.
+dropped_too_long,7,360165,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,8,185348,noise,claude,noise,Target is in formal Arabic.
+dropped_too_long,9,74274,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,10,481022,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,11,261580,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,12,73166,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,13,35257,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,14,245512,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,15,12198,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,16,135210,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,17,225487,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,18,129822,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,19,422534,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,20,34637,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,21,117406,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,22,528559,noise,claude,noise,Franco is already in Arabic letters.
+dropped_too_long,23,167223,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,24,500830,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,25,258706,noise,claude,noise,Target is in formal Arabic.
+dropped_too_long,26,526546,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,27,419507,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,28,298341,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,29,440450,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,30,274615,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,31,395871,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,32,59955,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,33,279529,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,34,340552,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,35,352181,wrong,claude,wrong,Franco covers only the start of the Arabic.
+dropped_too_long,36,13875,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,37,359982,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,38,512721,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,39,484834,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,40,23221,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,41,219843,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,42,511399,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,43,498236,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,44,232584,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,45,27821,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,46,488608,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,47,94402,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,48,169617,ok,claude,ok,"Good pair, just over 384 characters."
+dropped_too_long,49,210727,noise,claude,noise,Target is in formal Arabic.
+dropped_too_long,50,148660,noise,claude,noise,Target is in formal Arabic.
+dropped_truncated,1,433370,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,2,136791,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,3,124616,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,4,59302,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,5,148924,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,6,450779,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,7,6888,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,8,257628,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,9,303925,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,10,237188,noise,teammate_1,noise,Franco in Arabic letters; complete pair.
+dropped_truncated,11,261031,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,12,126630,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,13,523082,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,14,298747,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,15,415779,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,16,371753,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,17,350496,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,18,17440,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,19,142014,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,20,410564,noise,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,21,187672,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,22,513669,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,23,410702,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,24,18444,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,25,280949,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,26,185919,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,27,194664,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,28,166674,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,29,466011,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,30,222688,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,31,242998,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,32,192605,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,33,471505,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,34,197931,wrong,claude,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,35,286760,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,36,319988,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,37,301019,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,38,507730,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,39,137974,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,40,351410,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,41,528907,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,42,473497,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,43,353545,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,44,36921,ok,teammate_1,ok,"Complete pair, dropped by the rule anyway."
+dropped_truncated,45,194310,noise,teammate_1,noise,Franco in Arabic letters; complete pair.
+dropped_truncated,46,377200,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,47,431300,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,48,130462,ok,teammate_1,ok,Both sides stop at the same point.
+dropped_truncated,49,94402,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+dropped_truncated,50,437718,wrong,teammate_1,wrong,Franco is cut off; the Arabic continues.
+recoverable,1,536691,ok,teammate_2,ok,Faithful transliteration.
+recoverable,2,77444,wrong,teammate_2,wrong,Different sentences.
+recoverable,3,542376,noise,teammate_2,ok,Faithful transliteration.
+recoverable,4,217537,noise,teammate_2,noise,3'er keda → علاوة على ذلك: formal Arabic.
+recoverable,5,172590,ok,teammate_2,ok,Faithful transliteration.
+recoverable,6,318896,ok,teammate_2,ok,Faithful transliteration.
+recoverable,7,449262,wrong,teammate_2,wrong,Different sentences.
+recoverable,8,395480,ok,teammate_2,ok,Faithful transliteration.
+recoverable,9,77898,wrong,teammate_2,wrong,Different sentences.
+recoverable,10,341784,ok,teammate_2,ok,Faithful transliteration.
+recoverable,11,58932,ok,teammate_2,ok,Faithful transliteration.
+recoverable,12,261503,noise,teammate_2,noise,Target adds a quote mark.
+recoverable,13,50723,ok,teammate_2,ok,Faithful transliteration.
+recoverable,14,400617,noise,teammate_2,noise,"Franco in Arabic letters, small edits."
+recoverable,15,534631,noise,teammate_2,noise,"Franco in Arabic letters, small edits."
+recoverable,16,351508,noise,teammate_2,noise,Target is in formal Arabic.
+recoverable,17,541936,ok,teammate_2,ok,Faithful transliteration.
+recoverable,18,345990,ok,teammate_2,ok,Faithful transliteration.
+recoverable,19,306700,ok,teammate_2,ok,Faithful transliteration.
+recoverable,20,376603,ok,teammate_2,ok,Faithful transliteration.
+recoverable,21,154618,ok,teammate_2,ok,Faithful transliteration.
+recoverable,22,355643,ok,teammate_2,ok,Faithful transliteration.
+recoverable,23,428281,wrong,teammate_2,wrong,Different sentences.
+recoverable,24,107673,ok,teammate_2,ok,Faithful transliteration.
+recoverable,25,187786,noise,teammate_2,noise,Formal Arabic; ghis → جزء مهم.
+recoverable,26,129416,ok,teammate_2,ok,Faithful transliteration.
+recoverable,27,61027,ok,teammate_2,ok,Faithful transliteration.
+recoverable,28,126672,ok,teammate_2,ok,Faithful transliteration.
+recoverable,29,25002,ok,teammate_2,ok,Faithful transliteration.
+recoverable,30,231846,wrong,teammate_2,wrong,Different sentences.
+recoverable,31,263398,ok,teammate_2,ok,Faithful transliteration.
+recoverable,32,458,ok,teammate_2,ok,Faithful transliteration.
+recoverable,33,238263,ok,teammate_2,ok,Faithful transliteration.
+recoverable,34,528830,ok,teammate_2,ok,Faithful transliteration.
+recoverable,35,464349,wrong,teammate_2,wrong,Different sentences.
+recoverable,36,15149,noise,teammate_2,noise,Reordered (قائمة بالأسئلة).
+recoverable,37,352250,wrong,teammate_2 (changed to wrong after discussion),wrong,Different sentences.
+recoverable,38,15799,ok,teammate_2,ok,Faithful transliteration.
+recoverable,39,433646,ok,teammate_2,ok,Faithful transliteration.
+recoverable,40,195441,noise,teammate_2,noise,Franco is garbled.
+recoverable,41,138667,ok,teammate_2,ok,Faithful transliteration.
+recoverable,42,38308,ok,teammate_2,ok,Faithful transliteration.
+recoverable,43,519627,wrong,teammate_2,wrong,Different sentences.
+recoverable,44,494848,ok,teammate_2,ok,Faithful transliteration.
+recoverable,45,166778,ok,teammate_2,ok,Faithful transliteration.
+recoverable,46,105731,ok,teammate_2,ok,Faithful transliteration.
+recoverable,47,316402,noise,teammate_2,noise,"grip → قبضات, word order changed."
+recoverable,48,230015,noise,teammate_2,noise,Franco in Arabic letters; بقى → أصبح.
+recoverable,49,119198,ok,teammate_2,ok,Faithful transliteration.
+recoverable,50,193280,noise,teammate_2,noise,Odd text on both sides.

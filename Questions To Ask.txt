@@ -1,0 +1,9 @@
+Hi, thanks for the notes on the test set. A few questions so our preprocessing matches it exactly:
+
+Decimals: with Arabic digits, is 3.5 written ٣.٥ or ٣٫٥? And thousands like 26,500: ٢٦,٥٠٠, ٢٦٬٥٠٠, or something else?
+Percent: is it % or ٪?
+English words in the Arabic column: in the test set, were they removed (together with their match in the Franco), or rewritten in Arabic letters (e.g. Apple → أبل)?
+Arabic words in the Franco column: removed (with their match in the Arabic), or rewritten in Franco?
+Format: are test rows whole multi-line documents like the training rows (about 2,000 characters), with columns ID, Franco? And should the submission be a CSV with ID, Egyptian?
+CER: is it computed over the whole test set (total edits ÷ total characters) or averaged per row? Do spaces and line breaks count?
+Roughly how many rows will the test set have?

@@ -25,7 +25,12 @@ Outputs in data/processed/
   assignments.csv                    which set each document went to
   split_report.json                  every count, to check the numbers
   raw_docs/{dev,devmini,test_internal}.csv
-                                     whole documents, NOT cleaned: the answer key (ID, Franco, Egyptian)
+                                     whole documents exactly as in the dataset (ID, Franco, Egyptian)
+  test_like/{dev,devmini,test_internal}.csv
+                                     the same documents made to look like the hidden test (special.py):
+                                     THE ANSWER KEY we score against. Documents whose Franco is mostly
+                                     Arabic, or with another script (Hebrew, Chinese...), are left out:
+                                     the hidden test is all Arabic.
   pieces/{train_2m,train_100k}.tsv   cleaned + cut training pairs, "franco<TAB>arabic"
   pieces/{dev,devmini,test_internal}.tsv
                                      cleaned + cut pairs, for quick loss checks
@@ -49,13 +54,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from no2ta.normalize import normalize_arabic, normalize_franco
+from no2ta.normalize import EMOJI, normalize_arabic, normalize_franco, to_arabic_digits
 from no2ta.pieces import MAX_LEN, RATIO_RANGE, cut_training_pair, nonblank_lines, sentences
+from no2ta.special import OTHER_SCRIPT, make_test_like, mostly_arabic_franco
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw" / "dataset.csv"
 OUT = ROOT / "data" / "processed"
 RAW_DOCS = "raw_docs"     # subfolder of OUT
+TEST_LIKE = "test_like"   # subfolder of OUT
 PIECES = "pieces"         # subfolder of OUT
 
 SEED = 42
@@ -159,6 +166,7 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
     stats: dict[str, Counter] = {}
     review: dict[str, list] = {}
     eval_docs = {s: [] for s in EVAL_SPLITS}
+    eval_test_like = {s: [] for s in EVAL_SPLITS}
     eval_pieces = {s: [] for s in EVAL_SPLITS}
 
     with open(work / f"train_2m.{part}.tsv", "w", encoding="utf-8", newline="\n") as big, \
@@ -183,10 +191,21 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
                 for key in ("truncated", "too_long", "bad_ratio", "lines_split", "lines_whole"):
                     st[key] += info[key]
                 st["pieces"] += len(pieces)
+                st["docs_with_emoji"] += bool(EMOJI.search(f_raw) or EMOJI.search(a_raw))
+                for reason, count in info["special"].items():
+                    st["drop_" + reason] += count
+                for fix, count in info["fixes"].items():
+                    st["fix_" + fix] += count
 
                 if split in EVAL_SPLITS:
                     rank = rank_of[doc_id]
                     eval_docs[split].append((rank, doc_id, f_raw, a_raw))
+                    if mostly_arabic_franco(f_raw):
+                        st["test_like_left_out_mostly_arabic"] += 1
+                    elif OTHER_SCRIPT.search(f_raw) or OTHER_SCRIPT.search(a_raw):
+                        st["test_like_left_out_other_script"] += 1
+                    else:
+                        eval_test_like[split].append((rank, doc_id, *make_test_like(f_raw, a_raw)))
                     eval_pieces[split].extend((rank, doc_id, f, a) for f, a in pieces)
                     continue
 
@@ -211,15 +230,17 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
                         st["recoverable_pieces"] += len(recovered)
                         for j, (f, a) in enumerate(recovered[:3]):
                             _keep_smallest(review, "recoverable", _unit("m", doc_id, j), (doc_id, f, a))
-                if info["status"] == "ok" and not info["dropped"]:
+                # Rebuild check: with nothing dropped and no words removed, the pieces
+                # must add up to the cleaned text (with the digits written in Arabic).
+                if info["status"] == "ok" and not info["dropped"] and not info["fixes"]["latin_removed"]:
                     st["rebuild_checked"] += 1
                     if (_no_space("".join(f for f, _ in pieces)) != _no_space(franco)
-                            or _no_space("".join(a for _, a in pieces)) != _no_space(arabic)):
+                            or _no_space("".join(a for _, a in pieces)) != _no_space(to_arabic_digits(arabic))):
                         st["rebuild_failed"] += 1
 
     with open(work / f"part{part}.pkl", "wb") as fh:
-        pickle.dump({"stats": stats, "review": review,
-                     "eval_docs": eval_docs, "eval_pieces": eval_pieces}, fh)
+        pickle.dump({"stats": stats, "review": review, "eval_docs": eval_docs,
+                     "eval_test_like": eval_test_like, "eval_pieces": eval_pieces}, fh)
     print(f"cut part {part}/{nparts}: train pieces {stats.get('train', Counter())['pieces']:,}")
 
 
@@ -234,9 +255,9 @@ def _write_pieces(path: Path, rows) -> int:
 
 def merge(out: Path, work: Path, nparts: int = 1) -> dict:
     parts = [pickle.load(open(work / f"part{k}.pkl", "rb")) for k in range(nparts)]
-    raw_dir, pieces_dir = out / RAW_DOCS, out / PIECES
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    pieces_dir.mkdir(parents=True, exist_ok=True)
+    raw_dir, like_dir, pieces_dir = out / RAW_DOCS, out / TEST_LIKE, out / PIECES
+    for folder in (raw_dir, like_dir, pieces_dir):
+        folder.mkdir(parents=True, exist_ok=True)
 
     lines = {}  # file path (relative to out) -> number of documents or pieces
     for name in ("train_2m", "train_100k"):
@@ -254,10 +275,24 @@ def merge(out: Path, work: Path, nparts: int = 1) -> dict:
         frame.to_csv(raw_dir / f"{split}.csv", index=False)
         lines[f"{RAW_DOCS}/{split}.csv"] = len(frame)
         lines[f"{PIECES}/{split}.tsv"] = _write_pieces(pieces_dir / f"{split}.tsv", [x[2:] for x in pieces])
+        like = sorted((d for p in parts for d in p["eval_test_like"][split]), key=lambda d: d[0])
+        # Also applied here so part files made before this rule give the same result.
+        other = [d for d in like if OTHER_SCRIPT.search(d[2]) or OTHER_SCRIPT.search(d[3])]
+        if other:
+            like = [d for d in like if d not in other]
+            for p in parts:
+                p["stats"].setdefault(split, Counter())["test_like_left_out_other_script"] = 0
+            parts[0]["stats"][split]["test_like_left_out_other_script"] = len(other)
+        like_frame = pd.DataFrame([d[1:] for d in like], columns=["ID", "Franco", "Egyptian"])
+        like_frame.to_csv(like_dir / f"{split}.csv", index=False)
+        lines[f"{TEST_LIKE}/{split}.csv"] = len(like_frame)
         if split == "dev":
             mini_ids = set(frame["ID"][:N_DEVMINI])
             frame[frame["ID"].isin(mini_ids)].to_csv(raw_dir / "devmini.csv", index=False)
             lines[f"{RAW_DOCS}/devmini.csv"] = len(mini_ids)
+            mini_like = like_frame[like_frame["ID"].isin(mini_ids)]
+            mini_like.to_csv(like_dir / "devmini.csv", index=False)
+            lines[f"{TEST_LIKE}/devmini.csv"] = len(mini_like)
             lines[f"{PIECES}/devmini.tsv"] = _write_pieces(
                 pieces_dir / "devmini.tsv", [x[2:] for x in pieces if x[1] in mini_ids])
 

@@ -229,3 +229,4 @@ checkpoints/
 wandb/
 *.pt
 .env
+predictions/
