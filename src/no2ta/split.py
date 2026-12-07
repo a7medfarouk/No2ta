@@ -16,8 +16,9 @@ Stages
           -> data/processed/assignments.csv
   cut     Clean (normalize) and cut every document into pieces with
           pieces.cut_training_pair(). Each training piece gets a fixed
-          random number; ~20% go to train_2m, ~1% to train_100k (a subset
-          of train_2m). Dev/test documents are kept whole as the answer key.
+          random number in [0, 1) that puts it in one of 5 slices of ~20%
+          each (train_2m_1 ... train_2m_5, one slice per epoch of the final
+          run); the ~1% below 0.01 also go to train_100k (inside train_2m_1). Dev/test documents are kept whole as the answer key.
   merge   Join the parts and write the final files, the review samples and
           split_report.json.
 
@@ -31,7 +32,8 @@ Outputs in data/processed/
                                      THE ANSWER KEY we score against. Documents whose Franco is mostly
                                      Arabic, or with another script (Hebrew, Chinese...), are left out:
                                      the hidden test is all Arabic.
-  pieces/{train_2m,train_100k}.tsv   cleaned + cut training pairs, "franco<TAB>arabic"
+  pieces/train_2m_{1..5}.tsv         cleaned + cut training pairs, "franco<TAB>arabic", 5 slices of ~2M
+  pieces/train_100k.tsv              ~100k of them, for quick experiments
   pieces/{dev,devmini,test_internal}.tsv
                                      cleaned + cut pairs, for quick loss checks
   review/*.tsv                       50 random examples of each kind, to read by hand
@@ -69,8 +71,9 @@ SEED = 42
 N_DEV = 2_000
 N_DEVMINI = 200          # the first 200 dev documents
 N_TEST = 2_000
-TRAIN_SHARE = 0.20       # ~10M training pieces -> ~2M in train_2m
-SMALL_SHARE = 0.01       # -> ~100k in train_100k (inside train_2m)
+N_SLICES = 5             # ~10M training pieces -> 5 slices of ~2M (train_2m_1 ... train_2m_5)
+SMALL_SHARE = 0.01       # -> ~100k in train_100k (inside train_2m_1)
+SLICES = [f"train_2m_{k}" for k in range(1, N_SLICES + 1)]
 CHUNK_ROWS = 20_000
 N_REVIEW = 50
 EVAL_SPLITS = ("dev", "test_internal")
@@ -169,74 +172,78 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
     eval_test_like = {s: [] for s in EVAL_SPLITS}
     eval_pieces = {s: [] for s in EVAL_SPLITS}
 
-    with open(work / f"train_2m.{part}.tsv", "w", encoding="utf-8", newline="\n") as big, \
-         open(work / f"train_100k.{part}.tsv", "w", encoding="utf-8", newline="\n") as small:
-        for c, chunk in enumerate(_chunks(raw)):
-            if c % nparts != part:
+    for c, chunk in enumerate(_chunks(raw)):
+        if c % nparts != part:
+            continue
+        # One small file per chunk, joined in chunk order by merge(): the same
+        # files come out whatever the number of parts.
+        outs = {name: open(work / f"{name}.c{c:04d}.tsv", "w", encoding="utf-8", newline="\n")
+                for name in (*SLICES, "train_100k")}
+        for doc_id, f_raw, a_raw in zip(chunk["ID"], chunk["Franco"], chunk["Egyptian"]):
+            doc_id = int(doc_id)
+            split = split_of[doc_id]
+            st = stats.setdefault(split, Counter())
+            st["docs"] += 1
+            if split in ("empty", "duplicate"):
                 continue
-            for doc_id, f_raw, a_raw in zip(chunk["ID"], chunk["Franco"], chunk["Egyptian"]):
-                doc_id = int(doc_id)
-                split = split_of[doc_id]
-                st = stats.setdefault(split, Counter())
-                st["docs"] += 1
-                if split in ("empty", "duplicate"):
-                    continue
 
-                franco, arabic = normalize_franco(f_raw), normalize_arabic(a_raw)
-                st["franco_chars"] += len(franco)
-                st["arabic_chars"] += len(arabic)
-                st["franco_lines"] += len(nonblank_lines(franco))
-                pieces, info = cut_training_pair(franco, arabic)
-                st["status_" + info["status"]] += 1
-                for key in ("truncated", "too_long", "bad_ratio", "lines_split", "lines_whole"):
-                    st[key] += info[key]
-                st["pieces"] += len(pieces)
-                st["docs_with_emoji"] += bool(EMOJI.search(f_raw) or EMOJI.search(a_raw))
-                for reason, count in info["special"].items():
-                    st["drop_" + reason] += count
-                for fix, count in info["fixes"].items():
-                    st["fix_" + fix] += count
+            franco, arabic = normalize_franco(f_raw), normalize_arabic(a_raw)
+            st["franco_chars"] += len(franco)
+            st["arabic_chars"] += len(arabic)
+            st["franco_lines"] += len(nonblank_lines(franco))
+            pieces, info = cut_training_pair(franco, arabic)
+            st["status_" + info["status"]] += 1
+            for key in ("truncated", "too_long", "bad_ratio", "lines_split", "lines_whole"):
+                st[key] += info[key]
+            st["pieces"] += len(pieces)
+            st["docs_with_emoji"] += bool(EMOJI.search(f_raw) or EMOJI.search(a_raw))
+            for reason, count in info["special"].items():
+                st["drop_" + reason] += count
+            for fix, count in info["fixes"].items():
+                st["fix_" + fix] += count
 
-                if split in EVAL_SPLITS:
-                    rank = rank_of[doc_id]
-                    eval_docs[split].append((rank, doc_id, f_raw, a_raw))
-                    if mostly_arabic_franco(f_raw):
-                        st["test_like_left_out_mostly_arabic"] += 1
-                    elif OTHER_SCRIPT.search(f_raw) or OTHER_SCRIPT.search(a_raw):
-                        st["test_like_left_out_other_script"] += 1
-                    else:
-                        eval_test_like[split].append((rank, doc_id, *make_test_like(f_raw, a_raw)))
-                    eval_pieces[split].extend((rank, doc_id, f, a) for f, a in pieces)
-                    continue
+            if split in EVAL_SPLITS:
+                rank = rank_of[doc_id]
+                eval_docs[split].append((rank, doc_id, f_raw, a_raw))
+                if mostly_arabic_franco(f_raw):
+                    st["test_like_left_out_mostly_arabic"] += 1
+                elif OTHER_SCRIPT.search(f_raw) or OTHER_SCRIPT.search(a_raw):
+                    st["test_like_left_out_other_script"] += 1
+                else:
+                    eval_test_like[split].append((rank, doc_id, *make_test_like(f_raw, a_raw)))
+                eval_pieces[split].extend((rank, doc_id, f, a) for f, a in pieces)
+                continue
 
-                for j, (f, a) in enumerate(pieces):
-                    u = _unit(doc_id, j)
-                    if u < TRAIN_SHARE:
-                        big.write(f"{f}\t{a}\n")
-                        st["pieces_train_2m"] += 1
-                    if u < SMALL_SHARE:
-                        small.write(f"{f}\t{a}\n")
-                        st["pieces_train_100k"] += 1
+            for j, (f, a) in enumerate(pieces):
+                u = _unit(doc_id, j)
+                k = int(u * N_SLICES)  # 0.0-0.2 -> slice 1, 0.2-0.4 -> slice 2, ...
+                outs[SLICES[k]].write(f"{f}\t{a}\n")
+                st[f"pieces_{SLICES[k]}"] += 1
+                if u < SMALL_SHARE:
+                    outs["train_100k"].write(f"{f}\t{a}\n")
+                    st["pieces_train_100k"] += 1
 
-                # Review samples and checks.
-                for j, ((f, a), kind) in enumerate(zip(pieces, info["kinds"])):
-                    _keep_smallest(review, f"kept_{kind}", _unit("r", doc_id, j), (doc_id, f, a))
-                for j, (reason, f, a) in enumerate(info["dropped"]):
-                    _keep_smallest(review, f"dropped_{reason}", _unit("d", doc_id, j), (doc_id, f, a))
-                if info["status"] == "line_mismatch":
-                    recovered = _recoverable(franco, arabic)
-                    if recovered is not None:
-                        st["recoverable_docs"] += 1
-                        st["recoverable_pieces"] += len(recovered)
-                        for j, (f, a) in enumerate(recovered[:3]):
-                            _keep_smallest(review, "recoverable", _unit("m", doc_id, j), (doc_id, f, a))
-                # Rebuild check: with nothing dropped and no words removed, the pieces
-                # must add up to the cleaned text (with the digits written in Arabic).
-                if info["status"] == "ok" and not info["dropped"] and not info["fixes"]["latin_removed"]:
-                    st["rebuild_checked"] += 1
-                    if (_no_space("".join(f for f, _ in pieces)) != _no_space(franco)
-                            or _no_space("".join(a for _, a in pieces)) != _no_space(to_arabic_digits(arabic))):
-                        st["rebuild_failed"] += 1
+            # Review samples and checks.
+            for j, ((f, a), kind) in enumerate(zip(pieces, info["kinds"])):
+                _keep_smallest(review, f"kept_{kind}", _unit("r", doc_id, j), (doc_id, f, a))
+            for j, (reason, f, a) in enumerate(info["dropped"]):
+                _keep_smallest(review, f"dropped_{reason}", _unit("d", doc_id, j), (doc_id, f, a))
+            if info["status"] == "line_mismatch":
+                recovered = _recoverable(franco, arabic)
+                if recovered is not None:
+                    st["recoverable_docs"] += 1
+                    st["recoverable_pieces"] += len(recovered)
+                    for j, (f, a) in enumerate(recovered[:3]):
+                        _keep_smallest(review, "recoverable", _unit("m", doc_id, j), (doc_id, f, a))
+            # Rebuild check: with nothing dropped and no words removed, the pieces
+            # must add up to the cleaned text (with the digits written in Arabic).
+            if info["status"] == "ok" and not info["dropped"] and not info["fixes"]["latin_removed"]:
+                st["rebuild_checked"] += 1
+                if (_no_space("".join(f for f, _ in pieces)) != _no_space(franco)
+                        or _no_space("".join(a for _, a in pieces)) != _no_space(to_arabic_digits(arabic))):
+                    st["rebuild_failed"] += 1
+        for fh in outs.values():
+            fh.close()
 
     with open(work / f"part{part}.pkl", "wb") as fh:
         pickle.dump({"stats": stats, "review": review, "eval_docs": eval_docs,
@@ -260,13 +267,14 @@ def merge(out: Path, work: Path, nparts: int = 1) -> dict:
         folder.mkdir(parents=True, exist_ok=True)
 
     lines = {}  # file path (relative to out) -> number of documents or pieces
-    for name in ("train_2m", "train_100k"):
+    for name in (*SLICES, "train_100k"):
+        count = 0
         with open(pieces_dir / f"{name}.tsv", "wb") as dst:
-            for k in range(nparts):
-                with open(work / f"{name}.{k}.tsv", "rb") as src:
-                    shutil.copyfileobj(src, dst)
-        with open(pieces_dir / f"{name}.tsv", "rb") as fh:
-            lines[f"{PIECES}/{name}.tsv"] = sum(1 for _ in fh)
+            for chunk_file in sorted(work.glob(f"{name}.c*.tsv")):
+                data = chunk_file.read_bytes()
+                dst.write(data)
+                count += data.count(b"\n")
+        lines[f"{PIECES}/{name}.tsv"] = count
 
     for split in EVAL_SPLITS:
         docs = sorted((d for p in parts for d in p["eval_docs"][split]), key=lambda d: d[0])
@@ -313,7 +321,7 @@ def merge(out: Path, work: Path, nparts: int = 1) -> dict:
 
     report = {
         "settings": {"seed": SEED, "n_dev": N_DEV, "n_devmini": N_DEVMINI, "n_test": N_TEST,
-                     "train_share": TRAIN_SHARE, "small_share": SMALL_SHARE,
+                     "n_slices": N_SLICES, "small_share": SMALL_SHARE,
                      "max_len": MAX_LEN, "ratio_range": list(RATIO_RANGE)},
         "files": lines,
         "per_split": {s: dict(sorted(st.items())) for s, st in sorted(stats.items())},

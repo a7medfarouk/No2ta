@@ -22,7 +22,7 @@ from no2ta.normalize import normalize_arabic, normalize_franco  # noqa: E402
 from no2ta.pieces import MAX_LEN, RATIO_RANGE, cut_for_prediction, glue  # noqa: E402
 from no2ta.normalize import EMOJI  # noqa: E402
 from no2ta.special import ARABIC_LETTER, OTHER_SCRIPT  # noqa: E402
-from no2ta.split import N_DEV, N_DEVMINI, N_TEST, PIECES, RAW_DOCS, SMALL_SHARE, TEST_LIKE, TRAIN_SHARE, _text_hash  # noqa: E402
+from no2ta.split import N_DEV, N_DEVMINI, N_TEST, PIECES, RAW_DOCS, N_SLICES, SLICES, SMALL_SHARE, TEST_LIKE, _text_hash  # noqa: E402
 
 failed = 0
 
@@ -141,10 +141,12 @@ def main() -> None:
          f"line mismatch {t.get('status_line_mismatch', 0) / t['docs']:.1%} | last line dropped (cut off) {t['truncated']:,}")
     info(f"train pieces: {kept_pieces:,} kept | dropped {dropped / (kept_pieces + dropped):.2%} "
          f"(too long {t['too_long']:,}, bad ratio {t['bad_ratio']:,}) | lines kept whole {t['lines_whole']:,}")
-    share_2m = t["pieces_train_2m"] / kept_pieces
+    shares = [t[f"pieces_{name}"] / kept_pieces for name in SLICES]
     share_100k = t["pieces_train_100k"] / kept_pieces
-    check(abs(share_2m - TRAIN_SHARE) < 0.01 and abs(share_100k - SMALL_SHARE) < 0.002,
-          f"sampling: train_2m has {share_2m:.2%} of pieces, train_100k {share_100k:.2%}")
+    check(all(abs(x - 1 / N_SLICES) < 0.01 for x in shares) and abs(sum(shares) - 1) < 1e-9
+          and abs(share_100k - SMALL_SHARE) < 0.002,
+          "sampling: the 5 slices hold " + ", ".join(f"{x:.2%}" for x in shares)
+          + f" of the pieces (together {sum(shares):.2%}), train_100k {share_100k:.2%}")
     drops = {k[5:]: v for k, v in t.items() if k.startswith("drop_")}
     fixes = {k[4:]: v for k, v in t.items() if k.startswith("fix_")}
     info(f"special-case drops (pieces): {drops}")

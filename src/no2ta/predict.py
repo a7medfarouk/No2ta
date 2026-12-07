@@ -56,9 +56,9 @@ def load_model(name: str, build: bool = False):
         from no2ta.models.baselines import WordLookup
         if build or not LOOKUP_PATH.exists():
             start = time.time()
-            model = WordLookup.build(read_pieces(PROCESSED / "pieces" / "train_2m.tsv"))
+            model = WordLookup.build(read_pieces(PROCESSED / "pieces" / "train_2m_1.tsv"))
             model.save(LOOKUP_PATH)
-            print(f"built the lookup from train_2m: {len(model.words):,} words in {time.time() - start:.0f}s -> {LOOKUP_PATH}")
+            print(f"built the lookup from train_2m_1: {len(model.words):,} words in {time.time() - start:.0f}s -> {LOOKUP_PATH}")
             return model
         return WordLookup.load(LOOKUP_PATH)
     raise ValueError(f"unknown model {name!r} (available: lookup)")
