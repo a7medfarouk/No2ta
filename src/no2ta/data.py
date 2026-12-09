@@ -39,13 +39,11 @@ class PieceData:
         enc_src, enc_tgt = TextEncoder(src_vocab), TextEncoder(tgt_vocab)
         self.src: list[np.ndarray] = []
         self.tgt: list[np.ndarray] = []
-        self.pairs: list[tuple[str, str]] = []
         for franco, arabic in pairs:
             s, t = enc_src(franco), enc_tgt(arabic)
             if len(s) and len(t):
                 self.src.append(s)
                 self.tgt.append(t)
-                self.pairs.append((franco, arabic))
         # +1 for the <s> / </s> added on the Arabic side
         self.lengths = np.array([max(len(s), len(t) + 1) for s, t in zip(self.src, self.tgt)], dtype=np.int64)
 
