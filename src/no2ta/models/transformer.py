@@ -86,8 +86,14 @@ class CharTransformer(nn.Module):
         return self.decode(tgt_in, memory, src_pad)
 
     # ---- prediction ---------------------------------------------------------
-    def _start(self, memory: torch.Tensor, src_pad: torch.Tensor, max_len: int) -> dict:
-        """What every decoding step needs: the encoder's keys/values (computed once), the mask, positions."""
+    # greedy() and beam() only use _start, _step and _reorder, so an Ensemble of models
+    # (models/ensemble.py) that has the same three methods reuses them unchanged.
+    def _start(self, src: torch.Tensor, max_len: int, repeat: int = 1) -> dict:
+        """Encode, and prepare what every decoding step needs: the encoder's keys/values
+        (computed once), the mask, positions. repeat=k copies each piece k times (beam search)."""
+        memory, src_pad = self.encode(src)
+        if repeat > 1:
+            memory, src_pad = memory.repeat_interleave(repeat, 0), src_pad.repeat_interleave(repeat, 0)
         d = self.d_model
         heads = self.decoder.layers[0].self_attn.num_heads
         split = lambda x: x.view(x.size(0), x.size(1), heads, -1).transpose(1, 2)  # (B, T, D) -> (B, H, T, D/H)
@@ -120,6 +126,10 @@ class CharTransformer(nn.Module):
             x = x + layer._ff_block(layer.norm3(x))
         return self.out(self.decoder.norm(x))[:, 0]
 
+    def _reorder(self, st: dict, rows: torch.Tensor) -> None:
+        """Beam search: row i now continues the output that was in row rows[i]; move its cache along."""
+        st["cache"] = [(k[rows], v[rows]) for k, v in st["cache"]]
+
     @torch.no_grad()
     def greedy(self, src: torch.Tensor, src_len: torch.Tensor, max_len: int | None = None) -> list[list[int]]:
         """Write one letter at a time, always the most likely one, keeping each layer's keys and values (KV cache).
@@ -128,9 +138,8 @@ class CharTransformer(nn.Module):
         the stored keys/values of the letters before it. Same result as running
         decode() on the whole prefix every step (tests/test_transformer.py checks it).
         """
-        memory, src_pad = self.encode(src)
         max_len = max_len or int(src_len.max()) * 2 + 10
-        st = self._start(memory, src_pad, max_len)
+        st = self._start(src, max_len)
         token = torch.full((src.size(0),), BOS, dtype=torch.long, device=src.device)
         done = torch.zeros(src.size(0), dtype=torch.bool, device=src.device)
         steps = []
@@ -155,9 +164,8 @@ class CharTransformer(nn.Module):
         With k=1 this gives exactly the greedy output (tests check it).
         """
         b, device = src.size(0), src.device
-        memory, src_pad = self.encode(src)
         max_len = max_len or int(src_len.max()) * 2 + 10
-        st = self._start(memory.repeat_interleave(k, 0), src_pad.repeat_interleave(k, 0), max_len)
+        st = self._start(src, max_len, repeat=k)
         scores = torch.full((b, k), float("-inf"), device=device)
         scores[:, 0] = 0.0                                                         # start from one output, not k copies
         token = torch.full((b * k,), BOS, dtype=torch.long, device=device)
@@ -183,7 +191,7 @@ class CharTransformer(nn.Module):
             alive, pick = top.masked_fill(letter == EOS, float("-inf")).topk(k, dim=-1)
             rows = (offset + from_beam.gather(1, pick)).view(-1)
             token = letter.gather(1, pick).view(-1)
-            st["cache"] = [(kk[rows], vv[rows]) for kk, vv in st["cache"]]
+            self._reorder(st, rows)
             seqs = torch.cat([seqs[rows], token[:, None]], dim=1)
             scores = alive
             done |= best >= scores[:, 0] / (t + 1) ** alpha                       # nothing kept can beat it now

@@ -61,17 +61,17 @@ def load_model(name: str, build: bool = False, beam: int = 1):
             print(f"built the lookup from train_2m_1: {len(model.words):,} words in {time.time() - start:.0f}s -> {LOOKUP_PATH}")
             return model
         return WordLookup.load(LOOKUP_PATH)
-    if name.endswith(".pt"):  # a trained neural model, e.g. D:/no2ta_runs/final/best.pt
+    if name.endswith(".pt"):  # a trained neural model, e.g. D:/no2ta_runs/final/best.pt; a,b -> ensemble
         import torch
         from no2ta.decode import NeuralTranslator
-        return NeuralTranslator.from_checkpoint(Path(name), device="cuda" if torch.cuda.is_available() else "cpu",
-                                                beam=beam)
+        return NeuralTranslator.from_checkpoints([Path(p) for p in name.split(",")],
+                                                 device="cuda" if torch.cuda.is_available() else "cpu", beam=beam)
     raise ValueError(f"unknown model {name!r} (use lookup or a path to a .pt checkpoint)")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Translate Franco documents to Arabic with a model.")
-    ap.add_argument("--model", default="lookup", help="lookup, or a path to a trained checkpoint (.pt)")
+    ap.add_argument("--model", default="lookup", help="lookup, or a path to a trained checkpoint (.pt); several paths joined by commas = an ensemble")
     ap.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="CSV with ID and Franco (default: test-like dev)")
     ap.add_argument("--output", type=Path, help="CSV to write (default: predictions/<input name>_<model>.csv)")
     ap.add_argument("--build", action="store_true", help="rebuild the model's files first (lookup)")
@@ -83,7 +83,8 @@ def main() -> None:
     start = time.time()
     arabic = translate_documents(list(docs["Franco"]), model.translate)
     seconds = time.time() - start
-    model_name = Path(args.model).parent.name if args.model.endswith(".pt") else args.model
+    model_name = "+".join(Path(p).parent.name for p in args.model.split(",")) if args.model.endswith(".pt") \
+        else args.model
     if args.beam > 1:
         model_name += f"_beam{args.beam}"
     output = args.output or ROOT / "predictions" / f"{args.input.stem}_{model_name}.csv"

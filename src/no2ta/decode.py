@@ -37,11 +37,29 @@ class NeuralTranslator:
 
     @classmethod
     def from_checkpoint(cls, path: Path, device="cpu", **kwargs) -> "NeuralTranslator":
-        ckpt = torch.load(path, map_location="cpu", weights_only=False)
-        src_cls = WordVocab if ckpt["src_unit"] == "word" else CharVocab
-        model = build_model(ckpt["kind"], ckpt["config"])
-        model.load_state_dict(ckpt["model"])
-        return cls(model, src_cls.from_dict(ckpt["src_vocab"]), CharVocab.from_dict(ckpt["tgt_vocab"]),
+        return cls.from_checkpoints([path], device=device, **kwargs)
+
+    @classmethod
+    def from_checkpoints(cls, paths: list[Path], device="cpu", **kwargs) -> "NeuralTranslator":
+        """One checkpoint -> that model; several -> an Ensemble of them (Transformers, same vocabularies)."""
+        ckpts = [torch.load(p, map_location="cpu", weights_only=False) for p in paths]
+        first = ckpts[0]
+        models = []
+        for path, ckpt in zip(paths, ckpts):
+            same = (ckpt["src_unit"], ckpt["src_vocab"], ckpt["tgt_vocab"]) == \
+                   (first["src_unit"], first["src_vocab"], first["tgt_vocab"])
+            if not same:
+                raise ValueError(f"{path} uses other vocabularies than {paths[0]}: they can't be ensembled")
+            model = build_model(ckpt["kind"], ckpt["config"])
+            model.load_state_dict(ckpt["model"])
+            models.append(model)
+        if len(models) > 1:
+            if any(c["kind"] != "transformer" for c in ckpts):
+                raise ValueError("the ensemble is only written for Transformers")
+            from no2ta.models.ensemble import Ensemble
+            model = Ensemble(models)
+        src_cls = WordVocab if first["src_unit"] == "word" else CharVocab
+        return cls(model, src_cls.from_dict(first["src_vocab"]), CharVocab.from_dict(first["tgt_vocab"]),
                    device=device, **kwargs)
 
     @torch.no_grad()
