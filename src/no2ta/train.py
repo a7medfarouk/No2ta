@@ -16,6 +16,8 @@ Every --eval-every steps (and once at the end) it measures:
   devmini CER  whole devmini documents, scored against the test-like answer key
 and saves last.pt (to resume) and best.pt (the lowest devmini CER so far).
 It stops early when devmini CER has not improved for --patience checks.
+With --save-every N it also keeps weights-only snapshots in OUT/snapshots/
+(the newest --keep of them) for checkpoint averaging (average.py).
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ import pandas as pd
 import torch
 from torch import nn
 
+from no2ta.average import save_snapshot
 from no2ta.data import PieceData
 from no2ta.decode import NeuralTranslator, build_model
 from no2ta.features import REPRESENTATIONS, source_unit
@@ -106,6 +109,8 @@ def main() -> None:
     ap.add_argument("--warmup", type=int, help="warm-up steps (default: lstm 1000, transformer 4000)")
     ap.add_argument("--eval-every", type=int, default=2_000)
     ap.add_argument("--patience", type=int, default=3)
+    ap.add_argument("--save-every", type=int, default=0, help="snapshot every N steps for averaging (0 = off)")
+    ap.add_argument("--keep", type=int, default=10, help="how many snapshots to keep (the newest)")
     ap.add_argument("--emb", type=int, default=128)
     ap.add_argument("--hidden", type=int, default=256)
     ap.add_argument("--layers", type=int, default=2)
@@ -237,6 +242,8 @@ def main() -> None:
             opt.step()
             step += 1
             run_loss, run_n = run_loss + loss.item(), run_n + 1
+            if args.save_every and step % args.save_every == 0:
+                save_snapshot(make_checkpoint(model, args, src_vocab, tgt_vocab, step=step), out, step, args.keep)
             if step % args.eval_every == 0:
                 stop = check(epoch, pos + 1)
             if args.max_steps and step >= args.max_steps:
