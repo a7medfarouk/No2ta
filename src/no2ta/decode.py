@@ -25,12 +25,15 @@ def build_model(kind: str, config: dict):
 
 
 class NeuralTranslator:
-    def __init__(self, model, src_vocab, tgt_vocab, device="cpu", max_tokens: int = 24_000):
+    def __init__(self, model, src_vocab, tgt_vocab, device="cpu", max_tokens: int = 24_000, beam: int = 1):
         self.model = model.to(device).eval()
         self.src_vocab, self.tgt_vocab = src_vocab, tgt_vocab
         self.encode_src = TextEncoder(src_vocab)
         self.device = torch.device(device)
-        self.max_tokens = max_tokens
+        self.beam = beam                    # 1 = greedy; more = beam search (Transformer only)
+        if beam > 1 and not hasattr(model, "beam"):
+            raise ValueError("beam search is only written for the Transformer")
+        self.max_tokens = max_tokens // beam  # each piece carries `beam` outputs
 
     @classmethod
     def from_checkpoint(cls, path: Path, device="cpu", **kwargs) -> "NeuralTranslator":
@@ -63,7 +66,10 @@ class NeuralTranslator:
             for row, i in enumerate(real):
                 src[row, :lengths[row]] = torch.from_numpy(encoded[i].astype("int64"))
             with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.device.type == "cuda"):
-                ids = self.model.greedy(src.to(self.device), torch.tensor(lengths))
+                if self.beam > 1:
+                    ids = self.model.beam(src.to(self.device), torch.tensor(lengths), k=self.beam)
+                else:
+                    ids = self.model.greedy(src.to(self.device), torch.tensor(lengths))
             for i, out in zip(real, ids):
                 results[i] = self.tgt_vocab.decode(out)
         self.model.train(was_training)

@@ -51,7 +51,7 @@ def translate_documents(franco_docs: Sequence[str], translate: Callable[[list[st
     return docs
 
 
-def load_model(name: str, build: bool = False):
+def load_model(name: str, build: bool = False, beam: int = 1):
     if name == "lookup":
         from no2ta.models.baselines import WordLookup
         if build or not LOOKUP_PATH.exists():
@@ -64,7 +64,8 @@ def load_model(name: str, build: bool = False):
     if name.endswith(".pt"):  # a trained neural model, e.g. D:/no2ta_runs/final/best.pt
         import torch
         from no2ta.decode import NeuralTranslator
-        return NeuralTranslator.from_checkpoint(Path(name), device="cuda" if torch.cuda.is_available() else "cpu")
+        return NeuralTranslator.from_checkpoint(Path(name), device="cuda" if torch.cuda.is_available() else "cpu",
+                                                beam=beam)
     raise ValueError(f"unknown model {name!r} (use lookup or a path to a .pt checkpoint)")
 
 
@@ -74,14 +75,17 @@ def main() -> None:
     ap.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="CSV with ID and Franco (default: test-like dev)")
     ap.add_argument("--output", type=Path, help="CSV to write (default: predictions/<input name>_<model>.csv)")
     ap.add_argument("--build", action="store_true", help="rebuild the model's files first (lookup)")
+    ap.add_argument("--beam", type=int, default=1, help="beam size (1 = greedy; Transformer checkpoints only)")
     args = ap.parse_args()
 
-    model = load_model(args.model, args.build)
+    model = load_model(args.model, args.build, args.beam)
     docs = pd.read_csv(args.input, dtype={"Franco": str}, keep_default_na=False)
     start = time.time()
     arabic = translate_documents(list(docs["Franco"]), model.translate)
     seconds = time.time() - start
     model_name = Path(args.model).parent.name if args.model.endswith(".pt") else args.model
+    if args.beam > 1:
+        model_name += f"_beam{args.beam}"
     output = args.output or ROOT / "predictions" / f"{args.input.stem}_{model_name}.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"ID": docs["ID"], "Egyptian": arabic}).to_csv(output, index=False)
