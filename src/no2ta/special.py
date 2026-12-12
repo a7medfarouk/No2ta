@@ -27,6 +27,14 @@ For training pieces, apply_rules() either drops a piece or fixes it:
 
 For the dev and test answer keys, make_test_like() applies the same
 idea to whole documents, word by word, to look like the hidden test.
+
+Punctuation (TA FAQ, Q5 and Q6): the hidden test's Arabic always writes
+% , ; ? as ٪ ، ؛ ؟ (also the comma inside numbers: 1,250,000 -> ١،٢٥٠،٠٠٠;
+a decimal point stays a dot; quotes stay as they are). Our training data
+mixes both forms, so to_test_punctuation() is applied to the answer keys
+(last step of make_test_like) and to every prediction (predict.py). The
+training pieces keep the data's own mix; the model learns that, and the
+rule converts its output.
 """
 
 from __future__ import annotations
@@ -158,6 +166,14 @@ def mostly_arabic_franco(franco: str) -> bool:
     return arabic > 0 and arabic >= len(LATIN_LETTER.findall(franco))
 
 
+_TEST_PUNCTUATION = str.maketrans({"%": "٪", ",": "،", ";": "؛", "?": "؟"})
+
+
+def to_test_punctuation(arabic: str) -> str:
+    """Write % , ; ? the way the hidden test's Arabic does: ٪ ، ؛ ؟ (TA FAQ Q5, Q6)."""
+    return arabic.translate(_TEST_PUNCTUATION)
+
+
 def make_test_like(franco: str, arabic: str) -> tuple[str, str]:
     """Make a raw (Franco, Arabic) document look like the hidden test, word by word.
 
@@ -165,6 +181,7 @@ def make_test_like(franco: str, arabic: str) -> tuple[str, str]:
     - Arabic words in the Franco removed, and the same words in the Arabic
     - English words in the Arabic removed, and the same words in the Franco
     - digits in the Arabic written as Arabic-Indic digits
+    - % , ; ? in the Arabic written as ٪ ، ؛ ؟ (to_test_punctuation, the last step)
     Nothing else is cleaned: the Arabic stays as raw as the hidden answers.
     Documents whose Franco is mostly Arabic should be left out instead
     (see mostly_arabic_franco).
@@ -176,4 +193,4 @@ def make_test_like(franco: str, arabic: str) -> tuple[str, str]:
     for word in sorted(set(LATIN_RUN.findall(arabic)), key=len, reverse=True):
         arabic = arabic.replace(word, " ")
         franco = _bounded(word).sub(" ", franco)
-    return tidy(franco), to_arabic_digits(tidy(arabic))
+    return tidy(franco), to_test_punctuation(to_arabic_digits(tidy(arabic)))

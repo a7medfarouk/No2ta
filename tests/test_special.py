@@ -1,4 +1,5 @@
-from no2ta.special import apply_rules, drop_reason, mostly_arabic_franco, make_test_like, tidy
+from no2ta.special import apply_rules, drop_reason, mostly_arabic_franco, make_test_like, tidy, \
+    to_test_punctuation
 
 
 def test_drops():
@@ -60,3 +61,12 @@ def test_english_glued_to_a_franco_prefix():
 
 def test_curly_apostrophe_is_part_of_a_word():
     assert drop_reason("bey2ool 3andak 3’oon gamela", "بيقول عندك عيون جميلة") is None
+
+
+def test_test_punctuation():
+    """TA FAQ Q5/Q6. Only the Arabic changes; the Franco keeps its own punctuation."""
+    assert to_test_punctuation("٥٠% اه, طب; انت فين? ١,٢٥٠,٠٠٠ و ٣.٧٥ 'ok' \"x\"") == \
+        "٥٠٪ اه، طب؛ انت فين؟ ١،٢٥٠،٠٠٠ و ٣.٧٥ 'ok' \"x\""
+    f, a = make_test_like("50% ah, tab?", "٥٠% اه, طب?")
+    assert f == "50% ah, tab?"
+    assert a == "٥٠٪ اه، طب؟"

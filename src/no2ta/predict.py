@@ -2,7 +2,8 @@
 
 The same path for dev, test and the hidden test set:
     clean (normalize.py) -> cut into pieces (pieces.py) -> translate every
-    piece with the model -> glue each document back with its own separators.
+    piece with the model -> glue each document back with its own separators
+    -> write % , ; ? as ٪ ، ؛ ؟ like the hidden test (special.to_test_punctuation).
 
 A model is anything with translate(list_of_pieces) -> list_of_arabic_pieces,
 returning one output per input, in the same order.
@@ -25,6 +26,7 @@ import pandas as pd
 
 from no2ta.normalize import normalize_franco
 from no2ta.pieces import cut_for_prediction, glue, read_pieces
+from no2ta.special import to_test_punctuation
 
 ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / "data" / "processed"
@@ -34,7 +36,8 @@ LOOKUP_PATH = ROOT / "checkpoints" / "lookup.json"
 
 def translate_documents(franco_docs: Sequence[str], translate: Callable[[list[str]], list[str]],
                         batch_size: int = 4096) -> list[str]:
-    """Clean, cut, translate and glue whole Franco documents. Output order = input order."""
+    """Clean, cut, translate and glue whole Franco documents, then fix the punctuation
+    the hidden test's way. Output order = input order."""
     cuts = [cut_for_prediction(normalize_franco(doc)) for doc in franco_docs]
     flat = [piece for cut in cuts for piece, _ in cut]
     outputs: list[str] = []
@@ -46,7 +49,7 @@ def translate_documents(franco_docs: Sequence[str], translate: Callable[[list[st
         outputs.extend(result)
     docs, k = [], 0
     for cut in cuts:
-        docs.append(glue(outputs[k:k + len(cut)], [sep for _, sep in cut]))
+        docs.append(to_test_punctuation(glue(outputs[k:k + len(cut)], [sep for _, sep in cut])))
         k += len(cut)
     return docs
 

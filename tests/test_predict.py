@@ -21,7 +21,13 @@ def test_lookup_learns_words_and_punctuation():
 def test_translate_documents_keeps_order_and_layout():
     docs = ["ana gay. enta fein?\n\nhena", "second doc"]
     out = translate_documents(docs, lambda pieces: [p.upper() for p in pieces], batch_size=2)
-    assert out == ["ANA GAY. ENTA FEIN?\n\nHENA", "SECOND DOC"]
+    assert out == ["ANA GAY. ENTA FEIN؟\n\nHENA", "SECOND DOC"]   # ? -> ؟ like the hidden test
+
+
+def test_translate_documents_writes_test_punctuation():
+    """TA FAQ Q5/Q6: % , ; ? become ٪ ، ؛ ؟, also inside numbers; a decimal point and quotes stay."""
+    out = translate_documents(['50% ah, tab; enta fein? 1,250,000 w 3.75 "ok"'], lambda pieces: pieces)
+    assert out == ['50٪ ah، tab؛ enta fein؟ 1،250،000 w 3.75 "ok"']
 
 
 def test_wrong_number_of_outputs_raises():
