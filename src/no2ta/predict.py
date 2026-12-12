@@ -82,7 +82,8 @@ def main() -> None:
     args = ap.parse_args()
 
     model = load_model(args.model, args.build, args.beam)
-    docs = pd.read_csv(args.input, dtype={"Franco": str}, keep_default_na=False)
+    # IDs as text: copied to the output exactly as given (e.g. 007 stays 007); utf-8-sig also reads a BOM.
+    docs = pd.read_csv(args.input, dtype={"ID": str, "Franco": str}, keep_default_na=False, encoding="utf-8-sig")
     start = time.time()
     arabic = translate_documents(list(docs["Franco"]), model.translate)
     seconds = time.time() - start
