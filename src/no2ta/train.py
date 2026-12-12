@@ -7,6 +7,8 @@ Examples (from the project folder; keep --out outside OneDrive):
   uv run python -m no2ta.train --data train_100k --repr char --epochs 10 --out D:/no2ta_runs/lstm_char
   # final run: epoch 1 reads train_2m_1, epoch 2 train_2m_2, ... (epoch 6 is train_2m_1 again)
   uv run python -m no2ta.train --data slices --epochs 5 --out D:/no2ta_runs/final
+  # the Transformer (--size small | medium | big, see models/transformer.py)
+  uv run python -m no2ta.train --model transformer --size small --data train_100k --epochs 20 --out checkpoints/tf_small
   # continue a stopped run: the same command + --resume (raise --epochs to train longer)
 
 Every --eval-every steps (and once at the end) it measures:
@@ -33,6 +35,7 @@ from no2ta.data import PieceData
 from no2ta.decode import NeuralTranslator, build_model
 from no2ta.features import REPRESENTATIONS, source_unit
 from no2ta.metrics import score
+from no2ta.models.transformer import SIZES
 from no2ta.pieces import read_pieces
 from no2ta.predict import PROCESSED, translate_documents
 from no2ta.vocab import PAD, CharVocab, Vocab, WordVocab
@@ -41,6 +44,8 @@ PIECES = PROCESSED / "pieces"
 VOCAB_DIR = PROCESSED / "vocab"
 DEVMINI = PROCESSED / "test_like" / "devmini.csv"
 N_SLICES = 5
+MODEL_DEFAULTS = {"lstm": dict(lr=1e-3, warmup=1_000, dropout=0.2),
+                  "transformer": dict(lr=5e-4, warmup=4_000, dropout=0.1)}
 
 
 def train_file(data: str, epoch: int) -> Path:
@@ -74,8 +79,11 @@ def make_checkpoint(model, args, src_vocab: Vocab, tgt_vocab: Vocab, **state) ->
 
 
 def build(args, src_vocab: Vocab, tgt_vocab: Vocab):
-    if args.model != "lstm":
-        raise ValueError("only --model lstm for now")
+    if args.model == "transformer":
+        if args.repr != "char":
+            raise ValueError("the Transformer uses learned letters only (--repr char)")
+        return build_model("transformer", dict(src_vocab_size=len(src_vocab), tgt_vocab_size=len(tgt_vocab),
+                                               dropout=args.dropout, **SIZES[args.size]))
     return build_model("lstm", dict(
         src_vocab_size=len(src_vocab), tgt_vocab_size=len(tgt_vocab), representation=args.repr,
         emb_dim=args.emb, hidden=args.hidden, enc_layers=args.layers, dec_layers=args.layers,
@@ -85,7 +93,8 @@ def build(args, src_vocab: Vocab, tgt_vocab: Vocab):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, help="folder for checkpoints and the log (outside OneDrive)")
-    ap.add_argument("--model", default="lstm")
+    ap.add_argument("--model", default="lstm", choices=["lstm", "transformer"])
+    ap.add_argument("--size", default="small", choices=list(SIZES), help="Transformer size")
     ap.add_argument("--repr", default="char", choices=REPRESENTATIONS)
     ap.add_argument("--data", default="train_100k", help="train_100k, slices, or a .tsv path")
     ap.add_argument("--limit", type=int, help="use only the first N pieces (overfit test)")
@@ -93,18 +102,21 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--max-steps", type=int, help="stop after this many steps")
     ap.add_argument("--max-tokens", type=int, default=12_000, help="batch size, in padded letters")
-    ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--warmup", type=int, default=1_000)
+    ap.add_argument("--lr", type=float, help="peak learning rate (default: lstm 1e-3, transformer 5e-4)")
+    ap.add_argument("--warmup", type=int, help="warm-up steps (default: lstm 1000, transformer 4000)")
     ap.add_argument("--eval-every", type=int, default=2_000)
     ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--emb", type=int, default=128)
     ap.add_argument("--hidden", type=int, default=256)
     ap.add_argument("--layers", type=int, default=2)
-    ap.add_argument("--dropout", type=float, default=0.2)
+    ap.add_argument("--dropout", type=float, help="default: lstm 0.2, transformer 0.1")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--no-amp", action="store_true", help="turn off bf16 on the GPU")
     ap.add_argument("--resume", action="store_true", help="continue from OUT/last.pt")
     args = ap.parse_args()
+    for name, value in MODEL_DEFAULTS[args.model].items():
+        if getattr(args, name) is None:
+            setattr(args, name, value)
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -135,7 +147,8 @@ def main() -> None:
     translator = NeuralTranslator(model, src_vocab, tgt_vocab, device=device)
     model.train()
     n_params = sum(p.numel() for p in model.parameters())
-    print(f"model {args.model}/{args.repr}: {n_params:,} weights | Franco symbols {len(src_vocab):,} "
+    name = f"transformer/{args.size}" if args.model == "transformer" else f"lstm/{args.repr}"
+    print(f"model {name}: {n_params:,} weights | Franco symbols {len(src_vocab):,} "
           f"| Arabic symbols {len(tgt_vocab):,} | device {device}{' (bf16)' if use_amp else ''}")
 
     # ---- what we measure ----
