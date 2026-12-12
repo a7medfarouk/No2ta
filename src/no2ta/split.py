@@ -11,8 +11,8 @@ Or stage by stage (useful on small machines with time limits):
 Stages
   assign  Read every document once. Skip empty ones, mark exact duplicates
           (same Franco text), shuffle with a fixed seed and give the first
-          2,000 documents to dev (the first 200 of them are devmini), the
-          next 2,000 to test_internal and the rest to train.
+          2,000 documents to dev, the next 2,000 to test_internal and the
+          rest to train.
           -> data/processed/assignments.csv
   cut     Clean (normalize) and cut every document into pieces with
           pieces.cut_training_pair(). Each training piece gets a fixed
@@ -29,9 +29,11 @@ Outputs in data/processed/
                                      whole documents exactly as in the dataset (ID, Franco, Egyptian)
   test_like/{dev,devmini,test_internal}.csv
                                      the same documents made to look like the hidden test (special.py):
-                                     THE ANSWER KEY we score against. Documents whose Franco is mostly
-                                     Arabic, or with another script (Hebrew, Chinese...), are left out:
-                                     the hidden test is all Arabic.
+                                     THE ANSWER KEY we score against. Left out: documents whose Franco is
+                                     mostly Arabic, or with another script (Hebrew, Chinese...), since the
+                                     hidden test is all Arabic; and documents whose Franco and Arabic have
+                                     a different number of lines (broken pairs, also dropped from training).
+                                     devmini = the first 200 documents of test_like/dev.
   pieces/train_2m_{1..5}.tsv         cleaned + cut training pairs, "franco<TAB>arabic", 5 slices of ~2M
   pieces/train_100k.tsv              ~100k of them, for quick experiments
   pieces/{dev,devmini,test_internal}.tsv
@@ -69,7 +71,7 @@ PIECES = "pieces"         # subfolder of OUT
 
 SEED = 42
 N_DEV = 2_000
-N_DEVMINI = 200          # the first 200 dev documents
+N_DEVMINI = 200          # the first 200 documents of the test-like dev
 N_TEST = 2_000
 N_SLICES = 5             # ~10M training pieces -> 5 slices of ~2M (train_2m_1 ... train_2m_5)
 SMALL_SHARE = 0.01       # -> ~100k in train_100k (inside train_2m_1)
@@ -119,12 +121,10 @@ def assign(raw: Path, out: Path) -> dict:
     usable = df.index[df["split"] == "train"]
     df.loc[usable[:N_DEV], "split"] = "dev"
     df.loc[usable[N_DEV:N_DEV + N_TEST], "split"] = "test_internal"
-    df["devmini"] = df.index.isin(usable[:N_DEVMINI])
 
     out.mkdir(parents=True, exist_ok=True)
-    df[["ID", "split", "rank", "devmini", "hash"]].to_csv(out / "assignments.csv", index=False)
+    df[["ID", "split", "rank", "hash"]].to_csv(out / "assignments.csv", index=False)
     counts = df["split"].value_counts().to_dict()
-    counts["devmini"] = int(df["devmini"].sum())
     print("assign:", counts)
     return counts
 
@@ -209,6 +209,8 @@ def cut(raw: Path, out: Path, work: Path, part: int = 0, nparts: int = 1) -> Non
                     st["test_like_left_out_mostly_arabic"] += 1
                 elif OTHER_SCRIPT.search(f_raw) or OTHER_SCRIPT.search(a_raw):
                     st["test_like_left_out_other_script"] += 1
+                elif info["status"] == "line_mismatch":
+                    st["test_like_left_out_line_mismatch"] += 1
                 else:
                     eval_test_like[split].append((rank, doc_id, *make_test_like(f_raw, a_raw)))
                 eval_pieces[split].extend((rank, doc_id, f, a) for f, a in pieces)
@@ -295,7 +297,7 @@ def merge(out: Path, work: Path, nparts: int = 1) -> dict:
         like_frame.to_csv(like_dir / f"{split}.csv", index=False)
         lines[f"{TEST_LIKE}/{split}.csv"] = len(like_frame)
         if split == "dev":
-            mini_ids = set(frame["ID"][:N_DEVMINI])
+            mini_ids = set(like_frame["ID"][:N_DEVMINI])
             frame[frame["ID"].isin(mini_ids)].to_csv(raw_dir / "devmini.csv", index=False)
             lines[f"{RAW_DOCS}/devmini.csv"] = len(mini_ids)
             mini_like = like_frame[like_frame["ID"].isin(mini_ids)]
