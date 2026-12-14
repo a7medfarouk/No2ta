@@ -1,0 +1,12 @@
+run,model,feature,training_data,weights,decoding,eval_set,documents,cer_pct,wer_pct,exact_match_pct
+lookup,word lookup baseline,words,train_2m_1,-,-,dev,1713,14.0804,20.1347,0.0584
+lstm_onehot,BiLSTM + attention,one-hot letters,train_100k,4.07M,greedy,dev,1713,8.3764,22.0830,0.0584
+lstm_char,BiLSTM + attention,learned letters,train_100k,3.97M,greedy,dev,1713,7.5740,19.0016,0.0584
+lstm_word,BiLSTM + attention,words,train_100k,10.3M,greedy,dev,1713,46.0552,57.1166,0.0000
+lstm_char_full,BiLSTM + attention,learned letters,all 5 slices (1 pass),3.97M,greedy,dev,1713,6.1663,15.6367,0.1168
+tf_small,small Transformer,learned letters,train_100k,6.45M,greedy,dev,1713,7.4050,19.8981,0.0584
+model1_avg2,big Transformer (seed 42),learned letters,"all data, 3 passes",42.3M,avg2 + beam 3,dev,1713,4.6307,11.6350,0.0584
+model2_avg4,big Transformer (seed 7),learned letters,"all data, 3 passes",42.3M,avg4 + beam 3,dev,1713,4.7074,11.8215,0.1168
+ensemble,model1_avg2 + model2_avg4,learned letters,"all data, 3 passes",2 x 42.3M,beam 3,dev,1713,4.5830,11.5303,0.1168
+model1_avg2,big Transformer (seed 42),learned letters,"all data, 3 passes",42.3M,avg2 + beam 3,test_internal,1698,4.5962,11.5057,0.1178
+ensemble,model1_avg2 + model2_avg4,learned letters,"all data, 3 passes",2 x 42.3M,beam 3,test_internal,1698,4.5422,11.3810,0.1178
