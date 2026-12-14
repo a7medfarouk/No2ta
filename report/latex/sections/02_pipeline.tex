@@ -8,9 +8,9 @@ so every score in this report is measured on exactly what we submit.
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.95cm, text width=2.55cm, fill=gray!6},
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.95cm, text width=3.0cm, fill=gray!6},
   arr/.style={-{Stealth[length=2mm]}, thick},
-  node distance=0.45cm and 0.45cm]
+  node distance=0.45cm and 0.4cm]
   % training path
   \node[box] (raw) {Raw data\\542,947 documents};
   \node[box, right=of raw] (clean) {Cleaning\\(\texttt{normalize.py})};
@@ -18,9 +18,9 @@ so every score in this report is measured on exactly what we submit.
   \node[box, right=of split] (cut) {Cut into aligned\\pieces + TA rules};
   \node[box, below=of cut] (train) {Train models\\(9.3M pieces)};
   % prediction path
-  \node[box, below=1.4cm of raw] (franco) {Franco document\\(dev / test / demo)};
+  \node[box, below=1.4cm of raw] (franco) {Franco document\\(dev, test, demo)};
   \node[box, right=of franco] (pcut) {Clean + cut into\\sentence pieces};
-  \node[box, right=of pcut] (model) {Model: ensemble,\\beam 3};
+  \node[box, right=of pcut] (model) {Model\\(ensemble, beam 3)};
   \node[box, below=of model] (glue) {Glue back with the\\exact separators};
   \node[box, left=of glue] (punct) {TA punctuation\\rule $\rightarrow$ output};
   \draw[arr] (raw) -- (clean);

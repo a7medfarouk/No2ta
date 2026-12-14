@@ -51,10 +51,12 @@ accepted that.
 The TAs described how the hidden test looks; we implemented every answer
 (\texttt{special.py}):
 \begin{itemize}
-  \item numbers in the Arabic use Arabic-Indic digits (\ar{٠}--\ar{٩}); a comma inside
+  \item numbers in the Arabic use Arabic-Indic digits (\ar{٠} to \ar{٩}); a comma inside
         a number becomes \ar{،} and a decimal point stays a dot;
-  \item \texttt{\% , ; ?} are written \ar{٪ ، ؛ ؟}; quotes are unchanged;
-  \item no letter normalization (\ar{ا/أ/إ/آ}, \ar{ي/ى}, \ar{ة/ه} are kept as written);
+  \item \texttt{\%} becomes \ar{٪}, \texttt{,} becomes \ar{،}, \texttt{;} becomes
+        \ar{؛} and \texttt{?} becomes \ar{؟}; quotes are unchanged;
+  \item no letter normalization: \ar{ا}, \ar{أ}, \ar{إ}, \ar{آ}; \ar{ي}, \ar{ى}; and
+        \ar{ة}, \ar{ه} are all kept as written;
   \item no Arabic words inside the Franco and no English words inside the Arabic.
 \end{itemize}
 For training pieces this means: pieces whose Franco contains Arabic letters (5.4\%)

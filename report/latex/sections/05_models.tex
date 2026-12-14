@@ -75,8 +75,9 @@ Time & about 14 min (100k) / 1.1 h (all) & about 16 min & about 86 min per pass 
 \end{tabular}
 \end{table}
 
-\paragraph{Why train loss is higher than development loss.} In Figure~\ref{fig:curves_big}
-the training loss (about 0.91) stays far above the development loss (about 0.15).
+\paragraph{Why train loss is higher than development loss.} In the big models' training
+logs the training loss ends near 0.91, far above the development loss (about 0.15,
+Figure~\ref{fig:curves_big}).
 This is expected: label smoothing gives the training loss a floor (it never
 rewards full confidence), and dropout is on during training but off during evaluation.
 

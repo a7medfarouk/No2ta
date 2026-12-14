@@ -97,21 +97,49 @@ counts as missing text.
 
 \subsection{The most common wrong words}
 
-The most frequent word-level confusions of the final model (reference
-$\rightarrow$ our output) show three kinds of error:
+Table~\ref{tab:words} lists frequent word-level confusions of the final model on the
+development set. They fall into three kinds:
 \begin{itemize}
-  \item \textbf{Spelling choices the references make inconsistently.} Hamza:
-        \ar{ان}$\rightarrow$\ar{إن} (300 times), but also \ar{أن}$\rightarrow$\ar{إن};
-        \ar{ايه}$\rightarrow$\ar{إيه}, \ar{ازاي}$\rightarrow$\ar{إزاي}, \ar{احنا}$\rightarrow$\ar{إحنا}.
-        Final \ar{ى}/\ar{ي}: \ar{فى}$\rightarrow$\ar{في}, \ar{اللى}$\rightarrow$\ar{اللي}.
-        Tanween position: \ar{جدًا}$\rightarrow$\ar{جداً}. Variants: \ar{علشان}$\rightarrow$\ar{عشان}.
+  \item \textbf{Spelling choices the references make inconsistently}: hamza on
+        \ar{إن} and similar words (the references write both \ar{ان} and \ar{أن}),
+        final \ar{ى} versus \ar{ي}, the position of the tanween, and spelling variants.
         The model picks the more common spelling; the reference sometimes uses the other.
-  \item \textbf{References in Modern Standard Arabic.} \ar{التي}/\ar{الذي}$\rightarrow$\ar{اللي},
-        \ar{لكن}$\rightarrow$\ar{بس}, \ar{يمكن}$\rightarrow$\ar{ممكن}, \ar{لأن}$\rightarrow$\ar{عشان}:
-        some references are translations into formal Arabic, while the model (correctly
-        for the task) writes the Egyptian word the Franco spells.
-  \item \textbf{Real ambiguity.} \ar{فيه}$\rightarrow$\ar{في}: Franco \fr{fi} can be either word.
+  \item \textbf{References in Modern Standard Arabic}: some references are translations
+        into formal Arabic, while the model (correctly for the task) writes the Egyptian
+        word that the Franco spells.
+  \item \textbf{Real ambiguity}: Franco \fr{fi} can be either of two words.
 \end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Frequent word confusions of the final model (development set).}
+\label{tab:words}
+\begin{tabular}{lccr}
+\toprule
+Kind & Reference & Our output & Times \\
+\midrule
+\multirow{6}{*}{Hamza} & \ar{ان} & \ar{إن} & 300 \\
+ & \ar{أن} & \ar{إن} & 92 \\
+ & \ar{ايه} & \ar{إيه} & 106 \\
+ & \ar{ازاي} & \ar{إزاي} & 91 \\
+ & \ar{اكتر} & \ar{أكتر} & 76 \\
+ & \ar{احنا} & \ar{إحنا} & 58 \\
+\midrule
+\multirow{2}{*}{Final \ar{ى} / \ar{ي}} & \ar{فى} & \ar{في} & 274 \\
+ & \ar{اللى} & \ar{اللي} & 111 \\
+\midrule
+Tanween position & \ar{جدًا} & \ar{جداً} & 93 \\
+Spelling variant & \ar{علشان} & \ar{عشان} & 111 \\
+\midrule
+\multirow{4}{*}{Formal Arabic in the reference} & \ar{التي} & \ar{اللي} & 119 \\
+ & \ar{لكن} & \ar{بس} & 96 \\
+ & \ar{يمكن} & \ar{ممكن} & 58 \\
+ & \ar{لأن} & \ar{عشان} & 55 \\
+\midrule
+Ambiguity & \ar{فيه} & \ar{في} & 322 \\
+\bottomrule
+\end{tabular}
+\end{table}
 These errors cannot be removed by a better transliteration model alone: either
 spelling is acceptable Egyptian Arabic, and the reference picks one. We estimate
 (an assumption, not a measurement) that such cases put a floor of roughly 0.5--1
