@@ -1,0 +1,118 @@
+\section{Error analysis}
+\label{sec:errors}
+
+\subsection{Method}
+
+For every model and every development document, the prediction is lined up with
+the reference letter by letter, using the same minimal edits that CER counts
+(\texttt{error\_analysis.py}). Each edit is put into exactly one category, checked
+in this order:
+\begin{enumerate}
+  \item \textbf{Missing / extra text}: part of a run of 10 or more reference letters
+        deleted (or inserted) in a row, i.e.\ a whole chunk of text is missing or added;
+  \item \textbf{Space}: a space inserted, deleted or replaced (a word wrongly split or joined);
+  \item \textbf{Line break};
+  \item \textbf{Hamza/alef}: any edit involving \ar{ء أ إ آ ؤ ئ} (e.g.\ \ar{أ} written as \ar{ا});
+  \item \textbf{Alef maqsura}: \ar{ي} swapped with \ar{ى};
+  \item \textbf{Ta marbuta}: \ar{ة} swapped with \ar{ه};
+  \item \textbf{Vowel letters}: \ar{ا و ي ى} added, dropped or swapped for each other;
+  \item \textbf{Digits}, \textbf{diacritics} (tashkeel) and \textbf{punctuation};
+  \item \textbf{Other}: every remaining edit, split into a wrong, missing or extra letter.
+\end{enumerate}
+For every model the category counts add up exactly to the CER edit count (a check
+in the script). The script also reports CER by document length, how concentrated
+the errors are, and outputs whose length is far from the input's (loops or
+cut-offs, the same rule as our submission checker).
+
+\subsection{Where the errors are}
+
+\begin{table}[h]
+\centering
+\caption{Share of all character errors per category (\%), clean development set.}
+\label{tab:categories}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Category & Lookup & BiLSTM 100k & Small TF 100k & BiLSTM all & \textbf{Ensemble} \\
+\midrule
+Vowel letters (\ar{ا و ي ى}) & 7.2 & 20.5 & 22.8 & 20.2 & \textbf{19.7} \\
+Other: wrong letter & 53.0 & 26.5 & 29.2 & 27.9 & \textbf{27.2} \\
+Other: missing letter & 6.1 & 13.8 & 13.9 & 14.8 & \textbf{15.5} \\
+Other: extra letter & 14.0 & 8.8 & 8.7 & 8.9 & \textbf{9.2} \\
+Hamza/alef forms & 4.3 & 7.8 & 8.9 & 8.3 & \textbf{8.7} \\
+Space (split/join) & 3.6 & 5.5 & 5.1 & 5.9 & \textbf{6.7} \\
+Missing text (chunks) & 1.8 & 4.5 & 3.0 & 4.2 & \textbf{5.6} \\
+Extra text (chunks) & 0.3 & 7.9 & 3.8 & 4.5 & \textbf{0.9} \\
+Line break & 0.6 & 1.2 & 1.2 & 1.4 & \textbf{1.9} \\
+Diacritics & 1.6 & 1.5 & 1.6 & 1.8 & \textbf{2.2} \\
+Punctuation & 2.9 & 1.0 & 0.8 & 0.9 & \textbf{1.0} \\
+Alef maqsura / ta marbuta & 0.4 & 0.8 & 0.8 & 0.9 & \textbf{1.2} \\
+Digits & 4.2 & 0.4 & 0.2 & 0.3 & \textbf{0.3} \\
+\midrule
+CER (\%) & 14.08 & 7.57 & 7.41 & 6.17 & \textbf{4.58} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{error_categories}
+\caption{CER points per error category (category share $\times$ CER) for three
+models: the bigger models reduce every category.}
+\label{fig:categories}
+\end{figure}
+
+\paragraph{Findings (measured).}
+\begin{itemize}
+  \item \textbf{Vowel letters are the largest single category} for every neural model
+        (about 20\% of the ensemble's errors). Franco writes long vowels freely: an
+        \fr{a} may or may not mean \ar{ا}, an \fr{e} may be \ar{ي} or nothing.
+  \item \textbf{Bigger models reduce every category but keep the same mix}
+        (Figure~\ref{fig:categories}); the shares barely move from the BiLSTM to the
+        ensemble. The exception is \emph{extra text}: the BiLSTMs sometimes repeat
+        themselves (2--4 documents with outputs far longer than the input; 1.4--1.8\%
+        of their errors), the big Transformers never did.
+  \item \textbf{The lookup fails differently}: more than half of its errors are wrong
+        letters (whole words written wrongly), and 4.2\% are digits, which the
+        neural models handle well.
+  \item \textbf{Errors are concentrated}: the worst 5\% of documents hold 30.4\% of the
+        ensemble's errors (17.9\% for the lookup). The better the model, the more its
+        remaining errors sit in a few hard documents.
+\end{itemize}
+
+\subsection{Long documents}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{by_length}
+\caption{CER by document length (quarters of the development references).}
+\label{fig:length}
+\end{figure}
+
+The longest quarter of documents (over 2,216 characters) has the highest CER for
+every model (5.7\% for the ensemble, against 3.1\% in the second quarter,
+Figure~\ref{fig:length}). Our explanation, not separately measured: long documents
+are more often near the length where the Franco gets cut off, and a missing ending
+counts as missing text.
+
+\subsection{The most common wrong words}
+
+The most frequent word-level confusions of the final model (reference
+$\rightarrow$ our output) show three kinds of error:
+\begin{itemize}
+  \item \textbf{Spelling choices the references make inconsistently.} Hamza:
+        \ar{ان}$\rightarrow$\ar{إن} (300 times), but also \ar{أن}$\rightarrow$\ar{إن};
+        \ar{ايه}$\rightarrow$\ar{إيه}, \ar{ازاي}$\rightarrow$\ar{إزاي}, \ar{احنا}$\rightarrow$\ar{إحنا}.
+        Final \ar{ى}/\ar{ي}: \ar{فى}$\rightarrow$\ar{في}, \ar{اللى}$\rightarrow$\ar{اللي}.
+        Tanween position: \ar{جدًا}$\rightarrow$\ar{جداً}. Variants: \ar{علشان}$\rightarrow$\ar{عشان}.
+        The model picks the more common spelling; the reference sometimes uses the other.
+  \item \textbf{References in Modern Standard Arabic.} \ar{التي}/\ar{الذي}$\rightarrow$\ar{اللي},
+        \ar{لكن}$\rightarrow$\ar{بس}, \ar{يمكن}$\rightarrow$\ar{ممكن}, \ar{لأن}$\rightarrow$\ar{عشان}:
+        some references are translations into formal Arabic, while the model (correctly
+        for the task) writes the Egyptian word the Franco spells.
+  \item \textbf{Real ambiguity.} \ar{فيه}$\rightarrow$\ar{في}: Franco \fr{fi} can be either word.
+\end{itemize}
+These errors cannot be removed by a better transliteration model alone: either
+spelling is acceptable Egyptian Arabic, and the reference picks one. We estimate
+(an assumption, not a measurement) that such cases put a floor of roughly 0.5--1
+CER points under any system trained on this data.

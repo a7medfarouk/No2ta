@@ -1,0 +1,39 @@
+\section{Final model selection}
+\label{sec:final}
+
+\paragraph{The final model} is the ensemble of the two big character Transformers
+(model~1: 3 passes, seed 42, average of the last 2 snapshots; model~2: 3 passes,
+seed 7, average of the last 4 snapshots), decoded together with beam search
+($k=3$), followed by the TA punctuation rule. It has the lowest CER on both the
+development set (4.58\%) and the internal test set (4.54\%).
+
+\paragraph{Why this family.}
+\begin{itemize}
+  \item \textbf{Letters, not words}: the feature experiment (Section~\ref{sec:features})
+        left no doubt (7.57\% vs.\ 46.06\%).
+  \item \textbf{Transformer, not BiLSTM}: at equal small size they are about equal,
+        but the BiLSTM could not use more data (its training loss stalled), while the
+        42M-parameter Transformer kept improving for three passes.
+  \item \textbf{Beam 3 and averaging}: each gave a small, measured gain at no training
+        cost; beam 5 added nothing and averaging more than 2 snapshots helped less.
+\end{itemize}
+
+\paragraph{How the ensemble was chosen (stated openly).} Before comparing, we set a
+rule: use the ensemble only if it beats the best single model (model~1) by at least
+0.05 CER points on the development set, because it doubles prediction time.
+It won by 0.048, so by the rule the single model should have been chosen. We then
+also compared the two on the internal test set, where the ensemble won by 0.054
+(4.54\% vs.\ 4.60\%), and chose the ensemble because both sets point the same way.
+Two consequences:
+\begin{itemize}
+  \item the internal test set was used for this one choice, so the ensemble's 4.54\%
+        is very slightly optimistic as an estimate of hidden-test CER;
+  \item the difference is small either way (about 0.05 points); the hidden test is
+        the real check.
+\end{itemize}
+
+\paragraph{Cost.} The ensemble takes about twice as long as one model. On an RTX 3060,
+200 development documents took 155~s with the ensemble (beam 3), 84~s with model~1
+(beam 3) and 30~s with model~1 (greedy). Scaling by input size (an estimate), a
+hidden test the size of our internal test (about 3.6M Franco characters) would take
+about 23 minutes with the ensemble, well within the one day available.

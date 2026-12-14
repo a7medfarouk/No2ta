@@ -1,0 +1,64 @@
+\section{Project pipeline}
+\label{sec:pipeline}
+
+Figure~\ref{fig:pipeline} shows the whole system. The same prediction path is used
+for the development set, the internal test set, the hidden test set and the demo,
+so every score in this report is measured on exactly what we submit.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=0.95cm, text width=2.55cm, fill=gray!6},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  node distance=0.45cm and 0.45cm]
+  % training path
+  \node[box] (raw) {Raw data\\542,947 documents};
+  \node[box, right=of raw] (clean) {Cleaning\\(\texttt{normalize.py})};
+  \node[box, right=of clean] (split) {Split whole docs\\train / dev / test};
+  \node[box, right=of split] (cut) {Cut into aligned\\pieces + TA rules};
+  \node[box, below=of cut] (train) {Train models\\(9.3M pieces)};
+  % prediction path
+  \node[box, below=1.4cm of raw] (franco) {Franco document\\(dev / test / demo)};
+  \node[box, right=of franco] (pcut) {Clean + cut into\\sentence pieces};
+  \node[box, right=of pcut] (model) {Model: ensemble,\\beam 3};
+  \node[box, below=of model] (glue) {Glue back with the\\exact separators};
+  \node[box, left=of glue] (punct) {TA punctuation\\rule $\rightarrow$ output};
+  \draw[arr] (raw) -- (clean);
+  \draw[arr] (clean) -- (split);
+  \draw[arr] (split) -- (cut);
+  \draw[arr] (cut) -- (train);
+  \draw[arr] (train) |- (model);
+  \draw[arr] (franco) -- (pcut);
+  \draw[arr] (pcut) -- (model);
+  \draw[arr] (model) -- (glue);
+  \draw[arr] (glue) -- (punct);
+\end{tikzpicture}
+\caption{The No2ta pipeline. Top: building the training data. Bottom: the
+prediction path shared by scoring, the hidden-test submission and the demo.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Exploration} of the data (lengths, alignment, scripts, digits,
+        spelling variants) decided every later choice (Section~\ref{sec:preprocessing}).
+  \item \textbf{Cleaning} removes only what a model could never predict from the
+        input (invisible marks, stretching characters, odd spaces).
+  \item \textbf{Splitting} assigns whole documents to train, development or
+        internal test, so no part of a test document is ever seen in training.
+  \item \textbf{Cutting}: documents are about 2,000 characters long, too long for
+        a letter-level model, so training documents are cut into short aligned
+        Franco--Arabic pieces (usually one sentence).
+  \item \textbf{Features and models}: the Franco piece is fed to a sequence-to-sequence
+        model that writes the Arabic one letter at a time.
+  \item \textbf{Prediction}: a document is cut into sentence pieces, every piece is
+        translated, and the pieces are glued back with the exact spaces and line
+        breaks of the input; then the TA punctuation rule is applied.
+  \item \textbf{Evaluation} on whole documents with CER, WER and exact match.
+\end{enumerate}
+
+Everything is in the repository: \texttt{src/no2ta/} holds the code
+(\texttt{normalize}, \texttt{special}, \texttt{pieces}, \texttt{split}, \texttt{vocab},
+\texttt{data}, \texttt{features}, \texttt{models/}, \texttt{train}, \texttt{decode},
+\texttt{predict}, \texttt{average}, \texttt{metrics}, \texttt{error\_analysis},
+\texttt{check\_submission}), \texttt{tests/} has 80 unit tests, and
+\texttt{demo/app.py} is the demo.

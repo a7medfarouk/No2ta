@@ -1,0 +1,33 @@
+\section{Submission path and demo}
+\label{sec:demo}
+
+\paragraph{Submission.} \texttt{predict.py} runs the prediction path of
+Figure~\ref{fig:pipeline} on the hidden test file and writes one Arabic document per
+ID. The IDs are copied exactly as given. A checker (\texttt{check\_submission.py})
+then verifies the columns, the IDs and their order, that no document with Franco text
+got an empty answer, and that no Latin \texttt{\% , ; ?} is left; it also warns about
+Latin letters and about outputs much longer or shorter than their input. We rehearsed
+the whole path on a fake 1,698-document hidden test and on awkward inputs (empty
+documents, Windows line endings, emojis, a file with a byte-order mark).
+
+\paragraph{Reproducibility.} The same code ran on Colab (A100) and on a laptop
+GPU: on 200 development documents the two machines' ensemble outputs score 4.192\% and
+4.187\% CER (177 of 200 documents identical; the rest differ by a few letters, from
+different GPU arithmetic at reduced precision).
+
+\paragraph{Demo.} \texttt{demo/app.py} is a Gradio web app: the user types Franco
+text (one sentence or several lines), picks a model, and gets the Arabic output and
+the time it took. The default model is the final ensemble; every other model of
+Table~\ref{tab:results} can be picked too, which shows the comparison live (for
+example, the word BiLSTM breaks on unseen words while the letter models do not).
+The demo uses exactly the submission path: on a development document its output is
+identical to \texttt{predict.py}'s. On a GPU a sentence takes well under a second
+to a little over one second, depending on the model.
+
+\begin{figure}[h]
+\centering
+\fbox{\parbox{0.8\linewidth}{\centering\vspace{1.2cm}\todo{demo screenshot: \texttt{figures/demo.png}}\vspace{1.2cm}}}
+% \includegraphics[width=0.85\linewidth]{demo}
+\caption{The demo.}
+\label{fig:demo}
+\end{figure}

@@ -1,0 +1,148 @@
+\section{Models and training}
+\label{sec:models}
+
+\subsection{Model 0: word lookup (baseline)}
+
+Each Franco word becomes the Arabic word it was most often paired with in training
+(\texttt{models/baselines.py}). Words are paired by position in training pieces whose
+two sides have the same number of words. Small Franco words that Arabic attaches to
+the next word (\fr{el}, \fr{w el}) are glued first; edge punctuation is mapped
+separately; unknown words are copied, and plain numbers are written in Arabic digits.
+It is a safety-net submission and a reference point, not a contender.
+
+\subsection{Model 1: BiLSTM encoder--decoder with attention}
+\label{sec:lstm}
+
+A 2-layer bidirectional LSTM encoder reads the Franco piece; a 2-layer LSTM decoder
+writes the Arabic one letter at a time, using Luong (``general'') attention over all
+encoder positions at every step~\cite{luong2015}. Embedding size 128, hidden size 256,
+dropout 0.2 (\texttt{models/lstm\_attn.py}). Training uses teacher forcing; prediction
+is greedy.
+
+\subsection{Model 2: character Transformer}
+
+A standard encoder--decoder Transformer~\cite{vaswani2017} over letters
+(\texttt{models/transformer.py}), with learned letter embeddings scaled by
+$\sqrt{d}$, fixed sine/cosine positions, and pre-norm layers (layer normalization
+before each block), which keep deep stacks stable. Two sizes were trained:
+
+\begin{table}[h]
+\centering
+\caption{Model sizes.}
+\label{tab:sizes}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Enc. layers & Dec. layers & Width $d$ & Heads & Feed-forward & Parameters \\
+\midrule
+BiLSTM (letters) & 2 (bi) & 2 & 256 & -- & -- & 3.97M \\
+Small Transformer & 4 & 3 & 256 & 4 & 1024 & 6.45M \\
+Big Transformer & 8 & 4 & 512 & 8 & 2048 & 42.3M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training procedure}
+
+All neural models share one training loop (\texttt{train.py}):
+\begin{itemize}
+  \item cross-entropy loss with label smoothing 0.1~\cite{szegedy2016}, AdamW
+        (weight decay 0.01), gradient clipping at 1.0;
+  \item learning rate: linear warm-up, then decay with the inverse square root of
+        the step (no fixed end, so a run can always be continued);
+  \item batches built by a token budget (longest piece $\times$ number of pieces), so
+        short pieces come in large batches and long pieces in small ones;
+  \item every few hundred steps: loss on the development pieces and CER on the 200
+        whole \emph{devmini} documents; \texttt{best.pt} keeps the best devmini CER,
+        and training stops early when it stops improving.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Training settings.}
+\label{tab:train}
+\begin{tabular}{lccc}
+\toprule
+ & BiLSTM & Small Transformer & Big Transformer \\
+\midrule
+Data & \texttt{train\_100k} or all 5 slices & \texttt{train\_100k} & all data, 3 passes \\
+Peak learning rate & $10^{-3}$ & $5\cdot10^{-4}$ & $7\cdot10^{-4}$ \\
+Warm-up steps & 1,000 & 4,000 & 1,000 \\
+Batch (letters) & 12k & 12k & 48k \\
+Dropout & 0.2 & 0.1 & 0.1 \\
+Hardware & laptop GPU & laptop GPU & Colab A100, bf16 \\
+Time & about 14 min (100k) / 1.1 h (all) & about 16 min & about 86 min per pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Why train loss is higher than development loss.} In Figure~\ref{fig:curves_big}
+the training loss (about 0.91) stays far above the development loss (about 0.15).
+This is expected: label smoothing gives the training loss a floor (it never
+rewards full confidence), and dropout is on during training but off during evaluation.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{curves_small}
+\caption{Training curves of the \texttt{train\_100k} runs: devmini CER checked during
+training (log scale). These checks used the devmini key of that time, so their level
+is not comparable with the final clean-key numbers; only the shapes are.}
+\label{fig:curves_small}
+\end{figure}
+
+\paragraph{The BiLSTM is limited by its size.} On all the data (9.3M pieces, one pass)
+the BiLSTM improved only from 7.57\% to 6.17\%, and its training loss stopped near 0.965,
+well above the label-smoothing floor (about 0.83). A model that cannot even fit its
+training data will not gain much from more of it; it needs more capacity. At the
+same small size, the Transformer is about equal to the BiLSTM (7.41\% vs.\ 7.57\% on
+\texttt{train\_100k}), so the big model's lead comes from its size and the full data,
+not from the architecture alone.
+
+\subsection{The big Transformer: passes, averaging, beam search, ensemble}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{curves_big}
+\caption{The two big Transformers over three passes (5 slices = 1 pass): devmini CER
+during training (left) and development loss (right).}
+\label{fig:curves_big}
+\end{figure}
+
+Two big Transformers were trained with the same settings and different seeds
+(model~1: seed 42; model~2: seed 7), each for three passes over the data (about
+58,700 steps). On top of training we used three standard tools:
+\begin{itemize}
+  \item \textbf{Checkpoint averaging}: a weights-only snapshot is saved every 2,000
+        steps (the newest 8 are kept); averaging the weights of the last $K$ snapshots
+        gives a slightly better, steadier model (\texttt{average.py}).
+  \item \textbf{Beam search} with beam size $k$ keeps the $k$ best partial outputs at
+        each letter instead of only the best one (greedy).
+  \item \textbf{Ensembling}: at every letter, the two models' probabilities are
+        averaged; this works with beam search unchanged (\texttt{models/ensemble.py}).
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{How the big model improved (clean development set). Each row adds one
+step to the row above. $\dagger$: from this row on, the answer keys use the TA
+punctuation rule (worth about 0.02 points by itself).}
+\label{tab:gains}
+\begin{tabular}{lrr}
+\toprule
+Step & CER (\%) & WER (\%) \\
+\midrule
+Model 1, 1 pass, greedy & 5.39 & 13.76 \\
++ 2nd pass (greedy) & 4.99 & 12.50 \\
++ average of last 2 snapshots + beam 3 & 4.83 & 12.21 \\
++ 3rd pass (avg2, beam 3)$^\dagger$ & 4.63 & 11.64 \\
+Model 2 alone (avg4, beam 3)$^\dagger$ & 4.71 & 11.82 \\
+\textbf{Ensemble of model 1 + model 2, beam 3}$^\dagger$ & \textbf{4.58} & \textbf{11.53} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Measured gains: the 2nd pass $-0.40$ points and the 3rd $-0.20$; beam 3 about
+$-0.1$ (model 1 after 3 passes: 4.73\% greedy vs.\ 4.64\% beam 3, measured on the
+same machine), while beam 5 added nothing; averaging the last 2 snapshots about
+$-0.07$ (averaging more of them helped less: model~1 avg2/avg4/avg8 = 4.631 / 4.638 /
+4.659\%; model~2 = 4.712 / 4.707 / 4.719\%); the ensemble $-0.05$, small because the two
+models make very similar mistakes.

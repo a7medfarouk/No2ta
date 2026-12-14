@@ -1,0 +1,76 @@
+\section{Feature extraction}
+\label{sec:features}
+
+\subsection{The three representations}
+
+The Franco piece can be given to a model in different ways. We compared three
+representations (\texttt{features.py}); the Arabic output is always letters.
+
+\begin{table}[h]
+\centering
+\caption{The three input representations compared.}
+\label{tab:repr}
+\begin{tabularx}{\linewidth}{llXl}
+\toprule
+Name & Unit & Vector per input symbol & Learned? \\
+\midrule
+R1: one-hot letters & letter & all zeros except a single 1 at the letter's index & no \\
+R2: learned letters & letter & a trainable 128-dim embedding per letter & yes \\
+R3: words & word & a trainable 128-dim embedding per Franco word (50k-word vocabulary) & yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All vocabularies share four special symbols: padding, start, end and unknown.
+The letter vocabularies keep every character seen often enough in training
+(about 190 Franco and 165 Arabic symbols); rarer ones become \emph{unknown}.
+The context (which letters and words are around) is not a separate feature: the
+encoder of every neural model reads the whole piece in both directions, so each
+letter's representation depends on its neighbours (a \fr{3} at the start of
+\fr{3ayez} versus a digit in a number).
+
+\subsection{A fair comparison}
+
+To answer ``are letters better than words?'', only the representation changes:
+the same BiLSTM encoder--decoder (Section~\ref{sec:lstm}), the same
+\texttt{train\_100k} pieces (about 100k), the same settings and the same seed, each
+trained until development CER stopped improving.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{features}
+\caption{Feature experiment on the clean development set (1,713 documents).
+Same BiLSTM, same 100k training pieces; only the input representation changes.}
+\label{fig:features}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Feature experiment (clean development set).}
+\label{tab:features}
+\begin{tabular}{lrrrr}
+\toprule
+Representation & Parameters & CER (\%) & WER (\%) & Exact match (\%) \\
+\midrule
+R1: one-hot letters & 4.07M & 8.38 & 22.08 & 0.06 \\
+R2: learned letters & 3.97M & \textbf{7.57} & \textbf{19.00} & 0.06 \\
+R3: words & 10.3M & 46.06 & 57.12 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Findings.}
+\begin{itemize}
+  \item \textbf{Letters beat words by a wide margin} (7.57\% vs.\ 46.06\% CER). A word
+        model can only map words it has seen: 27\% of Franco words are outside a
+        50k-word vocabulary, and every unknown word becomes the same \emph{unknown}
+        symbol, so its Arabic is lost. The error analysis confirms it: 28\% of the
+        word model's errors are whole chunks of missing text, and it is the only
+        model that produces outputs far shorter than their input (97 documents).
+  \item \textbf{Learned letter embeddings beat one-hot} (7.57\% vs.\ 8.38\%) with
+        fewer parameters. A likely reason (not measured) is that learned vectors
+        can place letters that behave alike (\fr{e}/\fr{i}, upper/lower case)
+        close together, which one-hot vectors cannot express.
+  \item All later models use learned letter embeddings (R2). The TAs confirmed
+        that all three representations must be tried, but the final model may use one.
+\end{itemize}

@@ -1,0 +1,62 @@
+% No2ta: Franco (Arabizi) -> Egyptian Arabic. Final project document.
+% Compile with XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX). See README.md.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{arabic}
+\newfontfamily\arabicfont[Script=Arabic]{Amiri}   % Amiri ships with TeX Live / Overleaf
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+% Arabic inline: \ar{...}; Franco inline: \fr{...}
+\newcommand{\ar}[1]{\textarabic{#1}}
+\newcommand{\fr}[1]{\texttt{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{\textbf{No2ta}: Transliterating Egyptian Franco (Arabizi)\\into Egyptian Arabic Script\\[4pt]
+\large Natural Language Processing, Fall 2026, Cairo University}
+\author{\todo{team member names}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/00_abstract}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_pipeline}
+\input{sections/03_preprocessing}
+\input{sections/04_features}
+\input{sections/05_models}
+\input{sections/06_results}
+\input{sections/07_error_analysis}
+\input{sections/08_final_model}
+\input{sections/09_system_demo}
+\input{sections/10_workload}
+\input{sections/11_conclusion}
+
+\input{sections/references}
+
+\end{document}

@@ -1,0 +1,59 @@
+\section{Introduction}
+
+Many Egyptians write Arabic online with Latin letters and digits. The digits stand
+for Arabic sounds that have no Latin letter: \fr{2} for hamza (\ar{ء}), \fr{3} for
+\ar{ع}, \fr{7} for \ar{ح}, \fr{5} for \ar{خ}. There is no standard spelling: the
+same word can be written in many ways, short vowels are written in some places and
+not in others, and one Franco spelling can map to several Arabic words.
+
+The task is to take only the Franco text and produce the Egyptian Arabic text in
+Arabic script, keeping the dialect (not translating into Modern Standard Arabic).
+Table~\ref{tab:examples} shows the examples from the project document and our
+final system's output for them.
+
+\begin{table}[h]
+\centering
+\caption{The project document's examples and our final system's output.}
+\label{tab:examples}
+\begin{tabular}{lll}
+\toprule
+Franco input & Expected & Our output \\
+\midrule
+\fr{ana 3ayza aroo7 el gam3a} & \ar{أنا عايزة أروح الجامعة} & \ar{أنا عايزة أروح الجامعة} \\
+\fr{enta 3amel eh?} & \ar{أنت عامل إيه؟} & \ar{انت عامل ايه؟} \\
+\fr{ana mesh fahma el mawdoo3} & \ar{أنا مش فاهمة الموضوع} & \ar{أنا مش فاهمة الموضوع} \\
+\fr{momken tes3edny?} & \ar{ممكن تساعدني؟} & \ar{ممكن تساعدني؟} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The second example already shows the main difficulty we found: hamza is often
+optional, and the references themselves write the same word both with and
+without it (Section~\ref{sec:errors}).
+
+\paragraph{Evaluation.} Teams are ranked by the character error rate (CER) on a
+hidden test set. We report CER, word error rate (WER) and exact match, all
+computed on \emph{whole documents}, exactly as given (spaces and line breaks count):
+\begin{align*}
+\text{CER} &= \frac{\sum_d \text{edit\_distance}_{\text{char}}(\text{ref}_d, \text{pred}_d)}{\sum_d |\text{ref}_d|_{\text{char}}}, &
+\text{WER} &= \frac{\sum_d \text{edit\_distance}_{\text{word}}(\text{ref}_d, \text{pred}_d)}{\sum_d |\text{ref}_d|_{\text{word}}},
+\end{align*}
+and exact match is the share of documents predicted with no error at all. CER and
+WER are corpus-level: longer documents weigh more.
+
+\paragraph{Constraints.} Only the provided training file may be used: no external
+data and no pretrained models. The project requires at least three feature
+representations, at least two models, an error analysis and a working demo.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A cleaning and alignment pipeline that turns 542,947 documents into
+        9.3M aligned sentence pieces, and rebuilds whole documents exactly at
+        prediction time (Sections~\ref{sec:pipeline}--\ref{sec:preprocessing}).
+  \item A controlled feature experiment showing that letter-level input beats
+        word-level input by a wide margin (Section~\ref{sec:features}).
+  \item Four model families, from a word lookup to a 42M-parameter Transformer,
+        with beam search, checkpoint averaging and ensembling (Section~\ref{sec:models}).
+  \item An error analysis that splits every character error into a category, for
+        every model (Section~\ref{sec:errors}).
+\end{itemize}

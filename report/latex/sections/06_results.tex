@@ -1,0 +1,61 @@
+\section{Evaluation}
+\label{sec:results}
+
+Table~\ref{tab:results} lists every model on the clean development set
+(1,713 whole documents), and the two candidates for the final model on the internal
+test set (1,698 documents, used only at the end). The numbers come from
+\texttt{results/results.csv} in the repository. Figure~\ref{fig:models} shows the
+development CER.
+
+\begin{table}[h]
+\centering
+\caption{All experiments. Dev = clean development set; Test = internal test set.
+``100k'' = \texttt{train\_100k}; ``all'' = all 9.3M pieces.}
+\label{tab:results}
+\small
+\begin{tabular}{llllrrr}
+\toprule
+Model & Feature & Data & Decoding & CER (\%) & WER (\%) & Exact (\%) \\
+\midrule
+\multicolumn{7}{l}{\emph{Development set}} \\
+Word lookup & words & 1 slice & -- & 14.08 & 20.13 & 0.06 \\
+BiLSTM & words & 100k & greedy & 46.06 & 57.12 & 0.00 \\
+BiLSTM & one-hot letters & 100k & greedy & 8.38 & 22.08 & 0.06 \\
+BiLSTM & learned letters & 100k & greedy & 7.57 & 19.00 & 0.06 \\
+Small Transformer & learned letters & 100k & greedy & 7.41 & 19.90 & 0.06 \\
+BiLSTM & learned letters & all, 1 pass & greedy & 6.17 & 15.64 & 0.12 \\
+Big Transformer, model 2 & learned letters & all, 3 passes & avg4, beam 3 & 4.71 & 11.82 & 0.12 \\
+Big Transformer, model 1 & learned letters & all, 3 passes & avg2, beam 3 & 4.63 & 11.64 & 0.06 \\
+\textbf{Ensemble (final)} & learned letters & all, 3 passes & beam 3 & \textbf{4.58} & \textbf{11.53} & 0.12 \\
+\midrule
+\multicolumn{7}{l}{\emph{Internal test set}} \\
+Big Transformer, model 1 & learned letters & all, 3 passes & avg2, beam 3 & 4.60 & 11.51 & 0.12 \\
+\textbf{Ensemble (final)} & learned letters & all, 3 passes & beam 3 & \textbf{4.54} & \textbf{11.38} & 0.12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\linewidth]{models}
+\caption{Development CER of every model (the words BiLSTM's bar is cut at 16\%).}
+\label{fig:models}
+\end{figure}
+
+\paragraph{Exact match is close to zero for every model} (0--0.12\%, i.e.\ 0--2
+documents). A development document has about 1,740 reference characters on average, and one wrong
+letter anywhere makes the whole document count as wrong; at 4.6\% CER a document
+has about 80 errors on average. Exact match is therefore not informative at the
+document level; CER and WER carry the comparison.
+
+\paragraph{What the table shows.}
+\begin{itemize}
+  \item Every neural letter model beats the word lookup by a wide margin in CER.
+        The lookup's WER (20.13\%) is closer to the small models' WER, because it
+        gets frequent words exactly right but fails completely on unseen ones.
+  \item Data matters for the BiLSTM only up to its capacity (7.57\% $\rightarrow$
+        6.17\% from 100k to 9.3M pieces); the big Transformer turns the same data into
+        4.6\%.
+  \item The internal test scores agree with development (4.54\% vs.\ 4.58\% for the
+        ensemble), so the development set did not mislead us through overuse.
+\end{itemize}

@@ -1,0 +1,30 @@
+\section{Conclusion and future work}
+
+We built a Franco-to-Egyptian-Arabic system from the provided data only. Three
+findings carry the project:
+\begin{enumerate}
+  \item \textbf{Clean evaluation first.} Broken documents caused half of our early CER;
+        once the answer keys matched what the hidden test looks like, every later
+        decision was measured on the right target.
+  \item \textbf{Letters, not words.} Franco spelling is too free for a word vocabulary;
+        letter-level models with learned embeddings handle unseen words naturally.
+  \item \textbf{Capacity and data together.} A BiLSTM cannot use 9.3M pieces; a
+        42M-parameter Transformer trained for three passes can, and brings CER from
+        6.17\% to 4.63\% (4.58\% as an ensemble).
+\end{enumerate}
+
+\paragraph{Limitations.} Part of the remaining error is in the references themselves
+(inconsistent hamza and \ar{ى}/\ar{ي} spelling, formal-Arabic translations), so CER
+cannot reach zero. Documents are translated sentence by sentence, so context does
+not cross sentence boundaries. The ensemble doubles prediction time for a small gain.
+
+\paragraph{Future work.}
+\begin{itemize}
+  \item more training passes for model~1 (in Figure~\ref{fig:curves_big} the
+        development loss was still going down slowly at the end, while devmini CER
+        had mostly flattened, so the gain is uncertain);
+  \item a guard against repetition loops in decoding;
+  \item translating with more context (whole lines or neighbouring sentences);
+  \item learning which spelling a document's author prefers (for example, hamza or
+        no hamza) from the rest of the same document.
+\end{itemize}

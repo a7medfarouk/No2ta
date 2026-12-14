@@ -1,0 +1,126 @@
+\section{Data preprocessing}
+\label{sec:preprocessing}
+
+\subsection{What the data looks like}
+
+The training file has 542,947 rows (ID, Franco, Egyptian), 3.25~GB in total. An
+exploration pass over the full file (and a fixed 5\% sample for slow checks)
+showed:
+\begin{itemize}
+  \item \textbf{Rows are documents, not sentences}: the median row has about
+        2,000 characters and 13 lines.
+  \item \textbf{Arabic is shorter than Franco} (median length ratio 0.83), because
+        short vowels are not written in Arabic.
+  \item \textbf{Line counts match} on the two sides in 88.6\% of documents, and
+        sentence counts match in 98.6\% of long lines. This is what makes aligned
+        training pieces possible.
+  \item \textbf{Long Franco documents are often cut off}: above 4,000 characters the
+        Franco ends cleanly in only 20--45\% of cases while the Arabic is complete.
+  \item \textbf{Mixed scripts}: 17\% of Franco documents contain Arabic letters and
+        34\% of Arabic documents contain Latin words, copied with their capitals.
+        This reversed our first plan to lowercase the input.
+  \item \textbf{Digits}: \fr{2}, \fr{3}, \fr{5}, \fr{7} are mostly letters; real
+        numbers also appear and must be kept.
+  \item \textbf{Spelling variation}: one Arabic word such as \ar{عشان} has hundreds
+        of Franco spellings, and the most common one covers less than half of the uses.
+  \item \textbf{Unseen words}: 11\% of held-out Franco words never occur in the rest
+        of the data, and 27\% fall outside a 50k-word vocabulary. The Arabic side has
+        only 4.5\% unseen words. This is the first evidence for letter-level models.
+\end{itemize}
+
+\subsection{Cleaning}
+
+Because CER compares our output with the exact reference, anything removed too
+eagerly becomes an error. The rule is: \emph{only remove or unify what the model
+could never predict from the Franco}.
+\begin{itemize}
+  \item \textbf{Removed} (both sides): invisible format characters (bidi marks,
+        zero-width characters, BOM), control characters, tatweel
+        (\ar{كـــده}~$\rightarrow$~\ar{كده}), emojis (the TAs confirmed the hidden test has none).
+  \item \textbf{Unified}: line endings to \verb|\n|, unusual spaces to one normal
+        space, old ``presentation form'' Arabic letters to the normal letters.
+  \item \textbf{Never touched}: Franco capital letters, the letter-digits
+        \fr{2 3 5 7}, hamza forms, \ar{ة}, \ar{ى}, diacritics, punctuation and blank lines.
+\end{itemize}
+Cleaning changed only 0.002\% of Franco characters and 0.018\% of Arabic characters.
+Removing tatweel costs about 0.01 CER points on references that contain it; we
+accepted that.
+
+\subsection{TA rules for the hidden test}
+
+The TAs described how the hidden test looks; we implemented every answer
+(\texttt{special.py}):
+\begin{itemize}
+  \item numbers in the Arabic use Arabic-Indic digits (\ar{٠}--\ar{٩}); a comma inside
+        a number becomes \ar{،} and a decimal point stays a dot;
+  \item \texttt{\% , ; ?} are written \ar{٪ ، ؛ ؟}; quotes are unchanged;
+  \item no letter normalization (\ar{ا/أ/إ/آ}, \ar{ي/ى}, \ar{ة/ه} are kept as written);
+  \item no Arabic words inside the Franco and no English words inside the Arabic.
+\end{itemize}
+For training pieces this means: pieces whose Franco contains Arabic letters (5.4\%)
+and a few other odd cases (HTML, other scripts, fully vocalized text, numbers
+written as words) are dropped; English words that appear on both sides are removed
+from both (4.8\% of pieces); and digits in the Arabic become Arabic-Indic (11.8\%).
+The punctuation rule is applied to every prediction as the last step, not to the
+training data (the model learns the data's own mix and the rule converts its output).
+
+\subsection{Splitting}
+
+We split \emph{whole documents} before cutting, so no sentence of a development or
+test document can appear in training. After setting aside 12 empty documents and
+15 duplicates, the documents were shuffled once with a fixed seed (42): the first
+2,000 became the development set (its first 200 are \emph{devmini}, used only to
+watch training), the next 2,000 the internal test set, and the rest (538,920) the
+training set. No development or test Franco text appears in training.
+
+\subsection{Cutting documents into pieces}
+\label{sec:pieces}
+
+A letter-level model cannot read a 2,000-character document in one go, so each
+training document is cut into aligned pieces (\texttt{pieces.py}):
+\begin{enumerate}
+  \item Franco and Arabic must have the same number of non-blank lines; otherwise
+        the document is skipped (11.5\%), because we cannot tell which line goes with which.
+  \item A Franco document over 4,000 characters that does not end cleanly lost its
+        end, so its last line pair is dropped.
+  \item A line whose two sides have the same number of sentences is cut into sentence
+        pairs; otherwise the whole line is one piece.
+  \item A piece is dropped if either side is over 384 characters (99.7\% fit) or if the
+        Arabic/Franco length ratio is outside 0.5--1.5 (a sign of a wrong pair).
+\end{enumerate}
+This gives about 21 pieces per document. The 9.31M training pieces are stored as
+five random slices of about 1.86M pieces each; one slice is one ``epoch'' and five
+slices are one \emph{pass} over the data. \texttt{train\_100k}, a random sample of
+about 100k pieces inside the first slice, is used for the cheaper experiments.
+
+At prediction time only the Franco is cut, and the exact text between pieces
+(a space, nothing, a line break, a blank line) is remembered and put back. On a
+27,148-document sample, cut-then-glue rebuilt the Franco exactly every time, and
+cutting and gluing the development documents costs 0.00 CER points.
+
+\subsection{Clean answer keys}
+\label{sec:keys}
+
+The development and internal test documents are scored whole, against references
+written the way the hidden test is (\texttt{make\_test\_like}: emojis removed, Arabic
+words removed from the Franco and English words from the Arabic, Arabic-Indic digits,
+TA punctuation). Documents whose Franco is mostly Arabic script are left out, since
+the hidden test has none (this left 1,936 of the 2,000 development documents).
+
+Our first development scores were then dominated by \textbf{broken documents}:
+pairs where the Franco and Arabic have different line counts, usually because the
+Franco is cut off. No model can write text that is not in its input, so these
+documents caused \textbf{5.15 of the 10.00 CER points} of our early BiLSTM. The TAs
+told us the hidden test is cleaner, so we removed them from the answer keys too:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Set & Documents after the split & Documents in the clean key \\
+\midrule
+Development & 2,000 & 1,713 \\
+Internal test & 2,000 & 1,698 \\
+\bottomrule
+\end{tabular}
+\end{center}
+All scores in this report are on these clean keys. The internal test set was used
+only at the end (Section~\ref{sec:final}).
