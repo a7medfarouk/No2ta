@@ -65,7 +65,8 @@ def add_lm(translator, path: Path, weight: float) -> None:
         raise ValueError(f"{path} uses another Arabic vocabulary than the model")
     lm = build_model(ckpt["kind"], ckpt["config"])
     lm.load_state_dict(ckpt["model"])
-    lm_src_id = CharVocab.from_dict(ckpt["src_vocab"]).index["."]
+    # A char_lm reads no Franco; the older encoder-decoder LM read a dummy "." source.
+    lm_src_id = CharVocab.from_dict(ckpt["src_vocab"]).index["."] if "src_vocab" in ckpt else 0
     translator.model = Fused(translator.model, lm, weight, lm_src_id).to(translator.device).eval()
 
 

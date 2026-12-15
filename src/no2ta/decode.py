@@ -21,6 +21,9 @@ def build_model(kind: str, config: dict):
     if kind == "transformer":
         from no2ta.models.transformer import CharTransformer
         return CharTransformer(**config)
+    if kind == "char_lm":
+        from no2ta.models.char_lm import CharLM
+        return CharLM(**config)
     raise ValueError(f"unknown model kind {kind!r}")
 
 
