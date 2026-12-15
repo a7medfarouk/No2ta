@@ -54,7 +54,22 @@ def translate_documents(franco_docs: Sequence[str], translate: Callable[[list[st
     return docs
 
 
-def load_model(name: str, build: bool = False, beam: int = 1):
+def add_lm(translator, path: Path, weight: float) -> None:
+    """Shallow fusion: wrap the translator's model with the Arabic letter LM at `path` (see models/fusion.py)."""
+    import torch
+    from no2ta.decode import build_model
+    from no2ta.models.fusion import Fused
+    from no2ta.vocab import CharVocab
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    if CharVocab.from_dict(ckpt["tgt_vocab"]).symbols != translator.tgt_vocab.symbols:
+        raise ValueError(f"{path} uses another Arabic vocabulary than the model")
+    lm = build_model(ckpt["kind"], ckpt["config"])
+    lm.load_state_dict(ckpt["model"])
+    lm_src_id = CharVocab.from_dict(ckpt["src_vocab"]).index["."]
+    translator.model = Fused(translator.model, lm, weight, lm_src_id).to(translator.device).eval()
+
+
+def load_model(name: str, build: bool = False, beam: int = 1, lm: str | None = None, lm_weight: float = 0.2):
     if name == "lookup":
         from no2ta.models.baselines import WordLookup
         if build or not LOOKUP_PATH.exists():
@@ -67,8 +82,11 @@ def load_model(name: str, build: bool = False, beam: int = 1):
     if name.endswith(".pt"):  # a trained neural model, e.g. D:/no2ta_runs/final/best.pt; a,b -> ensemble
         import torch
         from no2ta.decode import NeuralTranslator
-        return NeuralTranslator.from_checkpoints([Path(p) for p in name.split(",")],
-                                                 device="cuda" if torch.cuda.is_available() else "cpu", beam=beam)
+        translator = NeuralTranslator.from_checkpoints([Path(p) for p in name.split(",")],
+                                                       device="cuda" if torch.cuda.is_available() else "cpu", beam=beam)
+        if lm:
+            add_lm(translator, Path(lm), lm_weight)
+        return translator
     raise ValueError(f"unknown model {name!r} (use lookup or a path to a .pt checkpoint)")
 
 
@@ -79,9 +97,11 @@ def main() -> None:
     ap.add_argument("--output", type=Path, help="CSV to write (default: predictions/<input name>_<model>.csv)")
     ap.add_argument("--build", action="store_true", help="rebuild the model's files first (lookup)")
     ap.add_argument("--beam", type=int, default=1, help="beam size (1 = greedy; Transformer checkpoints only)")
+    ap.add_argument("--lm", help="Arabic letter LM checkpoint for shallow fusion (Transformer checkpoints only)")
+    ap.add_argument("--lm-weight", type=float, default=0.2, help="weight of the LM's score (with --lm)")
     args = ap.parse_args()
 
-    model = load_model(args.model, args.build, args.beam)
+    model = load_model(args.model, args.build, args.beam, args.lm, args.lm_weight)
     # IDs as text: copied to the output exactly as given (e.g. 007 stays 007); utf-8-sig also reads a BOM.
     docs = pd.read_csv(args.input, dtype={"ID": str, "Franco": str}, keep_default_na=False, encoding="utf-8-sig")
     start = time.time()
