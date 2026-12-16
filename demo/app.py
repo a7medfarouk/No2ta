@@ -22,13 +22,12 @@ from no2ta.predict import load_model, translate_documents
 
 ROOT = Path(__file__).resolve().parents[1]
 CKPT = ROOT / "checkpoints"
+FINAL = f"{CKPT / 'final' / 'model1.pt'},{CKPT / 'final' / 'model2.pt'}"   # comma = ensemble
 
 # label (with clean dev CER) -> (model argument for predict.load_model, beam)
 MODELS = {
-    "Final model: ensemble of 2 big Transformers, beam 3 (CER 4.58%)":
-        (f"{CKPT / 'final' / 'model1.pt'},{CKPT / 'final' / 'model2.pt'}", 3),
-    "Big Transformer (model 1), beam 3 (CER 4.63%)": (str(CKPT / "final" / "model1.pt"), 3),
-    "Big Transformer (model 1), greedy, fastest (CER 4.73%)": (str(CKPT / "final" / "model1.pt"), 1),
+    "Final model: ensemble of 2 big Transformers, beam 3 (CER 4.31%)": (FINAL, 3),
+    "Final model, greedy (faster)": (FINAL, 1),
     "BiLSTM, learned letters, all data (CER 6.17%)": (str(CKPT / "lstm_char_full" / "best.pt"), 1),
     "Small Transformer, learned letters (CER 7.41%)": (str(CKPT / "tf_small" / "best.pt"), 1),
     "BiLSTM, learned letters (CER 7.57%)": (str(CKPT / "lstm_char" / "best.pt"), 1),
