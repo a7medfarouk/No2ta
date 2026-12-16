@@ -2,6 +2,8 @@
 
 Companion to `notebooks/01_eda.ipynb`. Each technique lists **where** it is used (notebook section), **why** we used it, and **how it helped** (the decision it led to). The data: 542,947 Franco/Arabic pairs in a 3.25 GB CSV.
 
+Written on 27 November. Where a later decision or measurement differs, a **Changed after the EDA** line says so (added 16 December).
+
 ## 1. Chunked (streaming) reading
 - **Where:** section 2.
 - **Why:** the file is 3.25 GB. Loading it whole in pandas needs roughly 8-10 GB of RAM, more than many laptops have.
@@ -35,6 +37,7 @@ Companion to `notebooks/01_eda.ipynb`. Each technique lists **where** it is used
 - **Why:** to cut documents into training pieces, the Franco and Arabic pieces must correspond one to one. If both sides have the same number of lines (or sentences), piece *i* matches piece *i*.
 - **How:** count non-blank lines on each side, then sentences inside long lines (split after `. ! ? ؟`).
 - **Helped:** line counts match in 88.6% of documents, and sentence counts in 98.6% of long lines. This gives the chunking recipe and about 10 million aligned training pieces.
+- **Changed after the EDA:** the final training data has 9.31 million pieces.
 
 ## 7. Ratio-based outlier detection
 - **Where:** section 8.
@@ -47,6 +50,7 @@ Companion to `notebooks/01_eda.ipynb`. Each technique lists **where** it is used
 - **Why:** numbers say *how much*; reading examples says *what kind*.
 - **How:** always print each script on its own lines. Mixed-direction lines display out of order, which is only a display effect.
 - **Helped:** showed that mismatched documents drift because the Arabic splits paragraphs. It also found targets that are **formal translations, not transliterations**, a source of CER that no model can remove.
+- **Changed after the EDA:** the mismatched documents turned out to matter far more than expected. In most of them the Franco is cut off, and documents with different line counts were 5.15 of the old 10.00 CER points. They were removed from the dev and test answer keys.
 
 ## 9. Grouped comparison by bucket
 - **Where:** section 5b.
@@ -59,6 +63,7 @@ Companion to `notebooks/01_eda.ipynb`. Each technique lists **where** it is used
 - **Why:** a character model's vocabulary is the set of characters. We need to know how many matter.
 - **How:** `Counter` over all characters, then the cumulative share covered by the top N.
 - **Helped:** about 1,100-1,300 distinct characters, but the top 150 cover 99.98%. Vocabulary = characters seen at least about 50 times; the rest map to `<unk>`.
+- **Changed after the EDA:** the threshold actually used is 20, not 50 (`CharVocab.build` in `src/no2ta/vocab.py`).
 
 ## 11. Unicode-range and case checks (mixed scripts)
 - **Where:** section 9.
@@ -71,11 +76,13 @@ Companion to `notebooks/01_eda.ipynb`. Each technique lists **where** it is used
 - **Why:** the project forbids removing 2, 3, 5, 7. We needed to see how digits behave as letters versus as numbers.
 - **How:** count each digit on both sides, digit + apostrophe forms (`3'` = غ), and whether multi-digit numbers survive into the Arabic.
 - **Helped:** confirmed 2/3/7/5 are mostly letters. Found that 10% of Arabic digits are Arabic-Indic, chosen unpredictably (even mixed inside one document). Rule: keep every input digit, and map ٠-٩ to 0-9 in training targets only.
+- **Changed after the EDA:** the digit rule was **reversed** after the TAs' note of 6 December. `0-9` on the Arabic side became `٠-٩`, in both the training pieces and the answer keys. Franco digits are still kept as they are.
 
 ## 13. Orthographic variant frequencies
 - **Where:** section 11.
 - **Why:** some common Arabic normalizations (merging أ إ آ into ا, ة into ه) would *add* CER errors if the reference answers use the full forms.
 - **Helped:** hamza forms, ة and ى are frequent, so we keep them. Tatweel is rare, so we remove it. Punctuation maps systematically (`?` to `؟`), so we keep it on both sides.
+- **Changed after the EDA:** training data still keeps its own punctuation mix, but `% , ; ?` become `٪ ، ؛ ؟` in the answer keys and in every prediction, to match the hidden test (`special.to_test_punctuation`).
 
 ## 14. Held-out vocabulary (OOV) analysis
 - **Where:** section 12.
