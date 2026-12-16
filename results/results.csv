@@ -10,3 +10,15 @@ model2_avg4,big Transformer (seed 7),learned letters,"all data, 3 passes",42.3M,
 ensemble,model1_avg2 + model2_avg4,learned letters,"all data, 3 passes",2 x 42.3M,beam 3,dev,1713,4.5830,11.5303,0.1168
 model1_avg2,big Transformer (seed 42),learned letters,"all data, 3 passes",42.3M,avg2 + beam 3,test_internal,1698,4.5962,11.5057,0.1178
 ensemble,model1_avg2 + model2_avg4,learned letters,"all data, 3 passes",2 x 42.3M,beam 3,test_internal,1698,4.5422,11.3810,0.1178
+model1_p5,big Transformer (seed 42),learned letters,"all data, 5 passes",42.3M,best + beam 3,dev,1713,4.4236,11.0526,
+model2_p5,big Transformer (seed 7),learned letters,"all data, 5 passes",42.3M,avg4 + beam 3,dev,1713,4.4886,11.2104,
+ensemble_p5,model1_p5 + model2_p5,learned letters,"all data, 5 passes",2 x 42.3M,beam 3,dev,1713,4.3930,10.9631,
+mbr_p5,MBR of ensemble_p5 + model1_p5 + model2_p5 (rejected),learned letters,"all data, 5 passes",3 outputs,beam 3 + MBR,dev,1713,4.3895,10.9629,
+model1_p7,big Transformer (seed 42),learned letters,"all data, 7 passes",42.3M,avg2 + beam 3,dev,1713,4.3439,10.8306,0.2335
+model2_p7,big Transformer (seed 7),learned letters,"all data, 7 passes",42.3M,best + beam 3,dev,1713,4.4003,10.9826,0.1168
+ensemble_p7,model1_p7 + model2_p7 (final),learned letters,"all data, 7 passes",2 x 42.3M,beam 3,dev,1713,4.3117,10.7571,0.1751
+ensemble_p7_lm0.2,ensemble_p7 + Arabic letter LM (rejected),learned letters,"all data, 7 passes",2 x 42.3M + 10.8M,beam 3 + fusion 0.2,dev,1713,4.3328,10.7865,
+ensemble_p7_lm0.3,ensemble_p7 + Arabic letter LM (rejected),learned letters,"all data, 7 passes",2 x 42.3M + 10.8M,beam 3 + fusion 0.3,dev,1713,4.3757,,
+ensemble_p7_lm0.4,ensemble_p7 + Arabic letter LM (rejected),learned letters,"all data, 7 passes",2 x 42.3M + 10.8M,beam 3 + fusion 0.4,dev,1713,4.4441,11.0506,
+ensemble_p7,model1_p7 + model2_p7 (final),learned letters,"all data, 7 passes",2 x 42.3M,beam 3 + old cut,dev_flat_long,161,5.8103,14.2237,0.0000
+ensemble_p7_balanced,model1_p7 + model2_p7 (final),learned letters,"all data, 7 passes",2 x 42.3M,beam 3 + balanced cut,dev_flat_long,161,5.7687,14.1687,0.0000
