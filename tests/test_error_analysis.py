@@ -45,3 +45,14 @@ def test_edit_pairs():
 
 def test_word_confusions():
     assert word_confusions("أنا مش فاهمة", "انا مش فاهمة") == [("أنا", "انا")]
+
+
+def test_save_by_run_keeps_other_runs_and_replaces_reanalysed_ones(tmp_path):
+    import pandas as pd
+    from no2ta.error_analysis import save_by_run
+    path = tmp_path / "results.csv"
+    save_by_run(path, pd.DataFrame([{"run": "a", "cer_pct": 14.0804}, {"run": "b", "cer_pct": 6.1}]))
+    save_by_run(path, pd.DataFrame([{"run": "b", "cer_pct": 5.5}, {"run": "c", "cer_pct": 4.3117}]))
+    got = pd.read_csv(path, dtype=str)
+    assert got["run"].tolist() == ["a", "b", "c"]
+    assert got["cer_pct"].tolist() == ["14.0804", "5.5", "4.3117"]

@@ -42,7 +42,6 @@ Command line (default: the 9 dev prediction files in predictions/):
 from __future__ import annotations
 
 import argparse
-import csv
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -203,6 +202,19 @@ def analyse(name: str, pred_path: Path, ref_path: Path, franco: pd.Series, lengt
     return row, pairs, words, worst_ids
 
 
+def save_by_run(path: Path, new: pd.DataFrame) -> None:
+    """Write results, keeping the rows of runs not analysed this time.
+
+    Rows of a run analysed again are replaced; new runs are added at the end.
+    Existing rows are read as text, so they are written back unchanged.
+    """
+    if path.exists():
+        old = pd.read_csv(path, dtype=str, keep_default_na=False)
+        old = old[~old["run"].isin(set(new["run"]))]
+        new = pd.concat([old, new.astype(str)], ignore_index=True)
+    new.to_csv(path, index=False)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Error analysis of dev predictions.")
     ap.add_argument("--pred", action="append", help="name=path to a prediction CSV (repeatable; default: the 9 dev runs)")
@@ -232,11 +244,9 @@ def main() -> None:
         print(f"{name:15s} CER {row['cer_pct']:.4f}%  " +
               "  ".join(f"{c.replace('other: ', '')} {row[f'{c} %']:.1f}" for c in CATEGORIES))
 
-    pd.DataFrame(rows).to_csv(RESULTS / "error_analysis.csv", index=False)
-    with open(RESULTS / "error_confusions.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["run", "reference", "prediction", "count", "share_of_edits_pct"])
-        w.writeheader()
-        w.writerows(confusion_rows)
+    save_by_run(RESULTS / "error_analysis.csv", pd.DataFrame(rows))
+    save_by_run(RESULTS / "error_confusions.csv", pd.DataFrame(
+        confusion_rows, columns=["run", "reference", "prediction", "count", "share_of_edits_pct"]))
     print(f"length quarters (reference characters): {edges}")
     print(f"-> {RESULTS / 'error_analysis.csv'}, {RESULTS / 'error_confusions.csv'}, {PRED}/error_examples_*.txt")
 
