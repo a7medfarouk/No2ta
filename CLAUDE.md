@@ -1,7 +1,9 @@
 # No2ta — project state and context (as of 2026-12-16)
 
-Franco (Arabizi) → Egyptian Arabic, character level. Cairo University NLP course, Fall 2026, team of 4.
-Teams are ranked by **CER** on a hidden test given **one day before delivery (week 13)**.
+Franco (Arabizi) → Egyptian Arabic, character level. Cairo University NLP course, Fall 2026, team of 4:
+Abdelrahman Ahmed Ragab, Abdelrahman Mostafa Radwan, Ahmed Mohamed Farouk, Mohamed Raed Sayed.
+**State: finished.** Kaggle competition closed 2026-12-16; report written (`report/No2ta__Final__Report.pdf`);
+what remains is the discussion (each member's understanding is graded).
 Course requires: ≥3 feature representations, ≥2 models, error analysis, a Gradio demo, a report.
 No external data, no pretrained models.
 
@@ -14,7 +16,7 @@ No external data, no pretrained models.
 
 ## Final result (the model to use)
 **Ensemble of two big Transformers after 7 passes + beam 3 + TA punctuation rule.**
-- Model 1: `runs/tf_big_p7/avg2.pt` (seed 42) = `checkpoints/final/model1.pt`
+- Model 1: `runs/tf_big_p7/avg2.pt` (seed 42; cooldown stopped after epoch 33 = 6.6 passes) = `checkpoints/final/model1.pt`
 - Model 2: `runs/tf_big2_p7/best.pt` (seed 7) = `checkpoints/final/model2.pt`
 - **clean dev: CER 4.31%, WER 10.76%** (not re-scored on test_internal). Kaggle public **0.02201**;
   with `--cut balanced` 0.02202. Both marked final on Kaggle (competition closed 2026-12-16).
@@ -39,8 +41,12 @@ No external data, no pretrained models.
 | Model 1, 7 passes (avg2, beam 3) | 4.34% | 10.83% |
 | **Ensemble, 7 passes (final)** | **4.31%** | **10.76%** |
 
-Gains on the big model: 2nd pass −0.40, 3rd pass −0.20, beam 3 ≈ −0.1 (beam 5 adds nothing),
-averaging last 2 copies ≈ −0.07 (older copies help less or hurt), ensemble −0.05.
+Gains on the big model: 2nd pass −0.40, 3rd pass −0.20, passes 4–5 −0.21, passes 6–7 (LR cooldown) −0.08,
+beam 3 ≈ −0.1 (beam 5 adds nothing), averaging ≈ −0.07 at 3 passes (little after the cooldown), ensemble −0.03 to −0.05.
+
+Tried and rejected (rule: ≥0.02 better on dev): MBR of 3 outputs −0.004; LM shallow fusion (10.8M letter LM,
+perplexity 3.13) +0.02/+0.06/+0.13 at λ 0.2/0.3/0.4 on the ensemble (helped the small model −0.14/−0.18);
+beam length α > 1 no change. Used: balanced cutting (5.81 → 5.77 on the 161 long-sentence dev docs).
 
 ## Key findings (for the report)
 - **Broken documents** (Franco and Arabic with different line counts; mostly the Franco is cut off)
@@ -62,7 +68,8 @@ averaging last 2 copies ≈ −0.07 (older copies help less or hurt), ensemble �
 - `% , ; ?` → `٪ ، ؛ ؟`; quotes unchanged; no letter normalization (ا/أ/إ/آ, ي/ى, ة/ه kept).
 - Rule `special.to_test_punctuation()`: last step of `make_test_like` (answer keys) and applied to every
   prediction in `predict.translate_documents`. Training pieces deliberately keep the data's own mix.
-- Still unknown: submission format (column names), CER corpus-level vs per-row, test size, platform (probably Kaggle).
+- The hidden test was a Kaggle in-class competition: 5,668 docs, columns ID/Franco → ID/Egyptian, no line breaks.
+  Kaggle's score is about half our dev CER and moved in the same order every time.
 
 ## Data
 - Raw: `data/raw/dataset.csv` (ID, Franco, Egyptian). Built by `python -m no2ta.split all` (~14 min).
@@ -72,8 +79,11 @@ averaging last 2 copies ≈ −0.07 (older copies help less or hurt), ensemble �
 
 ## Code map (`src/no2ta/`)
 normalize.py (cleaning) · special.py (TA rules, answer keys, punctuation) · pieces.py (cut/glue) · split.py (build data) ·
-vocab.py, data.py (batching) · models/{baselines,lstm_attn,transformer,ensemble}.py · train.py · decode.py (NeuralTranslator) ·
-predict.py · metrics.py · average.py (checkpoint averaging) · check_submission.py. Tests: `uv run pytest` (95 pass).
+vocab.py, data.py (batching) · models/{baselines,lstm_attn,transformer,ensemble,char_lm,fusion}.py · train.py ·
+decode.py (NeuralTranslator) · predict.py (`--cut balanced`, `--alpha`, `--lm`) · metrics.py · average.py ·
+error_analysis.py · combine.py (MBR) · train_lm.py · check_submission.py. Tests: `uv run pytest` (95 pass).
+Other folders: `demo/app.py` (Gradio) · `scripts/make_figures.py` · `report/latex` (XeLaTeX) · `report/runs/*/log.csv` ·
+`results/` (results.csv, error_analysis.csv) · `docs/` (walkthrough.md for the discussion, EDA brief, plans).
 
 ## Commands
 ```
@@ -83,29 +93,25 @@ uv run python -m no2ta.average --run RUN_DIR --last 2                      # -> 
 uv run python -m no2ta.predict --model A.pt,B.pt --beam 3 --input X.csv --output Y.csv   # comma = ensemble
 uv run python -m no2ta.metrics --pred Y.csv --ref data/processed/test_like/test_internal.csv
 uv run python -m no2ta.check_submission --input hidden_test.csv --submission submission.csv
+uv run python -m no2ta.error_analysis --pred NAME=predictions/X.csv          # updates results/ by run name
+uv run python scripts/make_figures.py                                          # report figures
+uv run python demo/app.py                                                      # demo at http://127.0.0.1:7860
 ```
 Big model needs ~18 GB at 48k-token batches (Colab A100); on an 8 GB laptop use `--max-tokens 12000`.
 
 ## Colab / Google Drive (owner's Drive, `My Drive/no2ta/`)
-- `no2ta_data.zip` (processed data, old keys) · `test_like_v2/` (the 3 new answer keys)
-- `runs/tf_big` (model 1 up to pass 2) · `runs/tf_big_p3` (model 1 pass 3) · `runs/tf_big2` (model 2) · `runs/final_scores/` (all final predictions + score JSONs)
-- Notebook: `notebooks/colab_train.ipynb` (open from GitHub in Colab). Ends with **test-day cells** — never "Run all" on test day (it would restart training).
-- ~49.7 Colab compute units left (A100 ≈ 13.1 units/hour); test day needs ~5.
-
-## Test day (rehearsed)
-1. Upload the TAs' file to Drive as `no2ta/hidden_test.csv` (or use the laptop).
-2. Colab: run settings, Drive, code cells, then the test-day cell (ensemble, beam 3) → `no2ta/submission.csv`, then the checker must print `OK ... ready to send`.
-3. Laptop fallback: same `predict` + `check_submission` commands with the two model files (~40–60 min estimated).
-4. If Kaggle: match `sample_submission.csv` columns exactly; submit early to confirm it parses multi-line answers; pick the final submission.
+- `no2ta_data.zip` (processed data, old keys) · `test_like_v2/` (the 3 current answer keys) · `test.csv` (hidden test input)
+- `runs/tf_big_p7`, `runs/tf_big2_p7` (final models; the p7 `log.csv` files hold the whole training history) ·
+  earlier `runs/tf_big`, `tf_big_p3`, `tf_big2`, `tf_big_p5/p6`, `tf_big2_p5/p6`
+- `runs/final_scores_p5/`: pass 5–7 scores, `dev_ens_final.csv`, `submission_ens_final.csv`, `submission_ens_final_balanced.csv`
+- `runs/final_scores/`: the 3-pass predictions · `lm/lm.pt`: the letter LM
+- Notebooks in `notebooks/` (open from GitHub in Colab).
 
 ## Done
-Data pipeline + clean keys · 3 features · lookup, BiLSTM, Transformer (small/big) · KV-cache greedy, beam search,
-checkpoint averaging, ensemble · 7 passes with LR cooldown · final model · TA punctuation rule · test-day path +
-checker · competition submitted · tried: MBR (`combine.py`), LM shallow fusion (`char_lm.py`, `fusion.py`,
-`train_lm.py`), balanced cutting (`--cut balanced`, used), beam `--alpha` · error analysis on the final model ·
-demo on the final models · README · report updated (`report/latex`, new section `08b_tried.tex`) · walkthrough.
+Everything: data pipeline + clean keys · 3 features · lookup, BiLSTM, small/big Transformer · beam search, averaging,
+ensemble · 7 passes with LR cooldown · tried methods · competition (finals marked) · error analysis · demo on the
+final models · README · report with cover page and workload · walkthrough.
 
-## Left
-1. Report: team names, workload table, demo screenshot (`figures/demo.png`); compile with XeLaTeX and check table widths.
-2. Optional: final ensemble on test_internal; pass 5–7 `log.csv` files into `report/runs/` for the curve figure.
-3. Make the GitHub repo private; upload deliverables to Classroom; laptop cleanup (`lm_train.tsv`, failed LM runs).
+## Left (optional)
+- Make the GitHub repo private (the report's cover page has student codes); upload deliverables to Classroom.
+- Laptop cleanup: `data/processed/pieces/lm_train.tsv` (~1 GB), failed LM runs in `C:\no2ta_runs` (`lm`, `lm2`, `charlm_smoke`).

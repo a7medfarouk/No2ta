@@ -47,7 +47,7 @@ characters, over the whole set. Spaces and line breaks count. **WER** = the same
 
 ## 3. Data analysis (EDA) and what it decided
 
-Notebook `notebooks/01_eda.ipynb`, write-up `report/eda_brief.md`. Key findings → decisions:
+Notebook `notebooks/01_eda.ipynb`, write-up `docs/eda_brief.md`. Key findings → decisions:
 
 | Finding (measured) | Decision |
 |---|---|
@@ -323,7 +323,8 @@ src/no2ta/   normalize.py special.py pieces.py split.py vocab.py data.py feature
 tests/       pytest suite (95 tests)      demo/app.py   Gradio demo (final ensemble beam 3/greedy + earlier models)
 notebooks/   01_eda.ipynb · colab_train.ipynb · colab_competition.ipynb · colab_pass5_model{1,2}.ipynb
 results/     results.csv (every model's scores) · error_analysis.csv · error_confusions.csv
-report/      latex/ (the report; \todo marks the gaps) · runs/*/log.csv · eda_brief.md · this file
+report/      latex/ (the report) · runs/*/log.csv · No2ta__Final__Report.pdf
+docs/        this file · eda_brief.md · data pipeline summary · the project plans
 CLAUDE.md    short project state for AI assistants   README.md   setup and usage
 ```
 Not in git (gitignored): `data/` (raw + processed data, test files in `data/test/`), `checkpoints/`, `predictions/`.
