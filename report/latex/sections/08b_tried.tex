@@ -1,0 +1,84 @@
+\section{Other methods we tried}
+\label{sec:tried}
+
+After the 5-pass models we tried four more ways to lower CER. For each one we fixed
+the decision rule \emph{before} seeing its result: use it only if it lowers
+development CER by at least 0.02 points (for balanced cutting: only if it lowers CER
+on the documents it changes). Table~\ref{tab:tried} summarises the outcome.
+
+\begin{table}[h]
+\centering
+\caption{Methods tried on top of the big models (development CER, beam 3).}
+\label{tab:tried}
+\small
+\begin{tabularx}{\linewidth}{Xrrl}
+\toprule
+Method & Without & With & Decision \\
+\midrule
+MBR combination of 3 outputs (5-pass models) & 4.3930 & 4.3895 & rejected ($-0.004$) \\
+Arabic letter LM, shallow fusion $\lambda=0.2$ (7-pass ensemble) & 4.3117 & 4.3328 & rejected (worse) \\
+\quad $\lambda=0.3$ / $\lambda=0.4$ & 4.3117 & 4.3757 / 4.4441 & rejected (worse) \\
+Balanced cutting of sentences over 384 letters (161 documents) & 5.8103 & 5.7687 & used ($-0.04$ there) \\
+Beam length setting $\alpha$ (small check) & \multicolumn{2}{c}{no change for $\alpha>1$} & not used \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{MBR system combination.} Given several outputs for the same document,
+minimum Bayes risk (MBR) combination picks, sentence by sentence, the candidate with
+the smallest total edit distance to the others (the ``consensus''; \texttt{combine.py}).
+With the 5-pass ensemble, model~1 and model~2 as the three candidates it changed 178
+documents but gained only 0.004 points. \emph{Why it fails here}: the three outputs
+are not independent (the ensemble already contains both models), so the consensus is
+almost always the ensemble's own output.
+
+\paragraph{An Arabic letter language model (shallow fusion).} The idea: a model that
+has only learned which Arabic letter sequences are likely could correct spellings
+the translation model is unsure about. At every decoding step the score becomes
+$\log p_{\text{model}} + \lambda \log p_{\text{LM}}$ (the LM's end-of-text score is left
+out so it does not shorten outputs; \texttt{models/fusion.py}).
+\begin{itemize}
+  \item \textbf{The LM}: a 6-layer decoder-only Transformer (10.8M weights,
+        \texttt{models/char\_lm.py}, \texttt{train\_lm.py}) trained from scratch on
+        the Arabic side of our training pieces only (slices 1--3, then continued on
+        slices 4--5), on the laptop GPU. Development perplexity 3.13 per letter (loss 1.14).
+  \item \textbf{A first attempt failed}: re-using the translation model with an empty
+        (dummy) Franco input as an LM diverged three times (learning rates
+        $7\cdot10^{-4}$, $5\cdot10^{-4}$, $2\cdot10^{-4}$); a separate small LM trained stably.
+  \item \textbf{Result}: on the small Transformer (first 300 development documents)
+        fusion helped: 6.88\% $\rightarrow$ 6.74\% ($\lambda=0.2$) and 6.70\% ($\lambda=0.4$).
+        On the 7-pass ensemble it hurt at every weight, more with a larger weight
+        (Table~\ref{tab:tried}).
+  \item \textbf{Why}: the LM learned from the same Arabic the translation models were
+        trained on. A strong translation model already knows this Arabic, plus the
+        Franco context, so the LM only adds a second, less informed opinion. The
+        literature reports the large fusion gains when the LM is trained on
+        \emph{extra} target-language text, which the project rules do not allow.
+\end{itemize}
+
+\paragraph{Balanced cutting of long sentences.} Sentences longer than 384 letters
+must be cut before translation. The original rule cut at the last comma or space
+before 384 letters, which can leave one long part and a very short rest (a
+400-letter sentence becomes about 384 + 16); short fragments carry little context.
+The new rule cuts into as few parts as needed, of about equal length, at the comma or
+space nearest each ideal point (\texttt{pieces.split\_long}, \texttt{--cut balanced}).
+Sentences up to 384 letters are cut exactly as before. The hidden test has no line
+breaks, so its sentences are long (243 sentences over 384 letters, about 1.4\% of its
+characters). We tested on the development documents with line breaks removed whose
+cut changes (161 documents): the small Transformer improved from 11.05\% to 10.90\%,
+the final ensemble from 5.81\% to 5.77\% (149 fewer edits). We submitted it as our
+second final submission; on the public leaderboard it scored the same as without it
+(Table~\ref{tab:kaggle}).
+
+\paragraph{Beam length setting.} Beam search ranks finished outputs by their total
+log-probability divided by $\text{length}^{\alpha}$ (we use $\alpha=1$). On a small
+check (small Transformer, 15 documents) any $\alpha$ above 1 gave exactly the same
+outputs; only $\alpha=0$, which favours shorter outputs, changed them. Our outputs are
+already slightly short (0.994 of the reference length), so we did not pursue it.
+
+\paragraph{Checking the hidden test's input.} During the competition we compared the hidden test's Franco with our development Franco (inputs only; nothing
+from the test was used for training or tuning). There were no characters unseen in
+training; fewer unseen words (2.90\% vs.\ 3.88\% of words); shorter documents (median
+1,581 vs.\ 1,891 characters); no URLs; slightly more repeated letters (0.091\% vs.\
+0.068\%). So the development set is a fair stand-in for the test, and there was no
+input problem to fix; the one real difference, no line breaks, led to balanced cutting.

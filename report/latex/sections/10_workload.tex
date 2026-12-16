@@ -1,18 +1,50 @@
 \section{Workload division}
 \label{sec:workload}
 
-\todo{Who did what. Suggested format: one row per team member.}
+The work was split into four parts of about equal size, and each part was done by a
+pair: one pair took the data, evaluation setup, features and first models; the other
+took the big Transformer, the final model, the analysis and the delivery.
 
 \begin{table}[h]
 \centering
-\begin{tabularx}{\linewidth}{lX}
+\small
+\begin{tabularx}{\linewidth}{p{3.6cm}X}
 \toprule
-Team member & Contributions \\
+Team members & Contributions \\
 \midrule
-\todo{name} & \todo{e.g.\ data exploration, cleaning, splitting, cutting} \\
-\todo{name} & \todo{e.g.\ metrics, baseline, BiLSTM, feature experiment} \\
-\todo{name} & \todo{e.g.\ Transformer, beam search, averaging, ensemble, Colab training} \\
-\todo{name} & \todo{e.g.\ error analysis, demo, report, test-day path} \\
+Abdelrahman Mostafa Radwan \newline Mohamed Raed Sayed &
+\textbf{Part 1, data and evaluation setup}: data exploration (EDA); cleaning
+(\texttt{normalize.py}); the TA rules for the hidden test: digits, punctuation, answer
+keys (\texttt{special.py}); splitting by document (\texttt{split.py}); cutting into
+aligned pieces and gluing back, including balanced cutting (\texttt{pieces.py});
+finding and removing broken documents; CER, WER and exact match
+(\texttt{metrics.py}); comparing the hidden test's input with dev.
+
+\textbf{Part 2, features and first models}: the three input representations
+(\texttt{vocab.py}, \texttt{features.py}); batching by token budget
+(\texttt{data.py}); the training loop (\texttt{train.py}); the word-lookup baseline;
+the BiLSTM with attention for all three features and on all data; the small
+Transformer; the feature experiment.
+
+Report: Sections~\ref{sec:pipeline}--\ref{sec:features} and the first part of
+Section~\ref{sec:models}. \\
+\midrule
+Abdelrahman Ahmed Ragab \newline Ahmed Mohamed Farouk &
+\textbf{Part 3, the big Transformer and the final model}: the 42M-parameter model;
+training on Colab for seven passes with the learning-rate cooldown; checkpoint
+averaging (\texttt{average.py}); KV-cache decoding and beam search
+(\texttt{decode.py}); the ensemble; snapshot and final-model selection; the
+hidden-test prediction, submission checker (\texttt{check\_submission.py}) and Kaggle
+submissions.
+
+\textbf{Part 4, analysis, extensions and delivery}: the error analysis
+(\texttt{error\_analysis.py}); the tried methods: MBR combination
+(\texttt{combine.py}), the Arabic letter language model and shallow fusion
+(\texttt{train\_lm.py}, \texttt{char\_lm.py}, \texttt{fusion.py}), the beam length
+setting; the Gradio demo; the README, the report and the team walkthrough.
+
+Report: the big-model part of Section~\ref{sec:models}, Sections~\ref{sec:results},
+\ref{sec:errors}, \ref{sec:final}, \ref{sec:tried}, \ref{sec:demo} and the conclusion. \\
 \bottomrule
 \end{tabularx}
 \end{table}

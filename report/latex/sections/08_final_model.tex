@@ -2,10 +2,12 @@
 \label{sec:final}
 
 \paragraph{The final model} is the ensemble of the two big character Transformers
-(model~1: 3 passes, seed 42, average of the last 2 snapshots; model~2: 3 passes,
-seed 7, average of the last 4 snapshots), decoded together with beam search
-($k=3$), followed by the TA punctuation rule. It has the lowest CER on both the
-development set (4.58\%) and the internal test set (4.54\%).
+after seven passes (model~1: seed 42, average of the last 2 snapshots; model~2:
+seed 7, the snapshot with the best devmini CER), decoded together with beam search
+($k=3$), followed by the TA punctuation rule. It has the lowest development CER of
+everything we trained (\textbf{4.31\%}, WER 10.76\%) and the best public Kaggle score
+(0.02201). Our two final competition submissions are this model with the original
+cutting and with balanced cutting (Section~\ref{sec:tried}).
 
 \paragraph{Why this family.}
 \begin{itemize}
@@ -13,27 +15,33 @@ development set (4.58\%) and the internal test set (4.54\%).
         left no doubt (7.57\% vs.\ 46.06\%).
   \item \textbf{Transformer, not BiLSTM}: at equal small size they are about equal,
         but the BiLSTM could not use more data (its training loss stalled), while the
-        42M-parameter Transformer kept improving for three passes.
-  \item \textbf{Beam 3 and averaging}: each gave a small, measured gain at no training
-        cost; beam 5 added nothing and averaging more than 2 snapshots helped less.
+        42M-parameter Transformer kept improving for seven passes.
+  \item \textbf{Beam 3, snapshot choice and a learning-rate cooldown}: each gave a
+        measured gain at no extra data; beam 5 added nothing.
 \end{itemize}
 
-\paragraph{How the ensemble was chosen (stated openly).} Before comparing, we set a
-rule: use the ensemble only if it beats the best single model (model~1) by at least
-0.05 CER points on the development set, because it doubles prediction time.
-It won by 0.048, so by the rule the single model should have been chosen. We then
-also compared the two on the internal test set, where the ensemble won by 0.054
-(4.54\% vs.\ 4.60\%), and chose the ensemble because both sets point the same way.
-Two consequences:
+\paragraph{How the choices were made (stated openly).} Every choice had a rule fixed
+before the comparison:
 \begin{itemize}
-  \item the internal test set was used for this one choice, so the ensemble's 4.54\%
-        is very slightly optimistic as an estimate of hidden-test CER;
-  \item the difference is small either way (about 0.05 points); the hidden test is
-        the real check.
+  \item \textbf{3 passes}: use the ensemble only if it beats model~1 by at least
+        0.05 points on dev, because it doubles prediction time. It won by 0.048, so the
+        rule said no; we then also compared on the internal test set (ensemble 4.54\%
+        vs.\ 4.60\%) and chose the ensemble because both sets agreed. The internal test
+        set was therefore used for one choice.
+  \item \textbf{5 and 7 passes}: per model, keep the best of four snapshot candidates
+        on dev (Table~\ref{tab:passes}); use the new ensemble only if it beats the
+        previous best by at least 0.02 points. The 5-pass ensemble (4.39\%) beat model~1
+        alone (4.42\%) by 0.031; the 7-pass ensemble (4.31\%) beat the 5-pass ensemble by
+        0.081.
+  \item \textbf{Tried methods} (Section~\ref{sec:tried}): at least 0.02 points better
+        on dev; only balanced cutting passed its rule.
 \end{itemize}
+Because dev was used for these choices, 4.31\% is slightly optimistic as an estimate.
+The Kaggle public score is independent of all of them, and it improved in the same
+order as dev at every step (Table~\ref{tab:kaggle}).
 
 \paragraph{Cost.} The ensemble takes about twice as long as one model. On an RTX 3060,
 200 development documents took 155~s with the ensemble (beam 3), 84~s with model~1
-(beam 3) and 30~s with model~1 (greedy). Scaling by input size (an estimate), a
-hidden test the size of our internal test (about 3.6M Franco characters) would take
-about 23 minutes with the ensemble, well within the one day available.
+(beam 3) and 30~s with model~1 (greedy) (measured with the 3-pass models; the 7-pass
+models have the same size). The full hidden test (5,668 documents) took 24 minutes
+(1,444~s) with the final ensemble on a Colab A100, and the submission checker passed it.

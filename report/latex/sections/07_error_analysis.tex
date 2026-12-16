@@ -30,26 +30,26 @@ cut-offs, the same rule as our submission checker).
 \centering
 \caption{Share of all character errors per category (\%), clean development set.}
 \label{tab:categories}
-\small
-\begin{tabular}{lrrrrr}
+\footnotesize
+\begin{tabular}{lrrrrrr}
 \toprule
-Category & Lookup & BiLSTM 100k & Small TF 100k & BiLSTM all & \textbf{Ensemble} \\
+Category & Lookup & BiLSTM 100k & Small TF 100k & BiLSTM all & Ens.\ 3 passes & \textbf{Ens.\ 7 (final)} \\
 \midrule
-Vowel letters (\ar{ا و ي ى}) & 7.2 & 20.5 & 22.8 & 20.2 & \textbf{19.7} \\
-Other: wrong letter & 53.0 & 26.5 & 29.2 & 27.9 & \textbf{27.2} \\
-Other: missing letter & 6.1 & 13.8 & 13.9 & 14.8 & \textbf{15.5} \\
-Other: extra letter & 14.0 & 8.8 & 8.7 & 8.9 & \textbf{9.2} \\
-Hamza/alef forms & 4.3 & 7.8 & 8.9 & 8.3 & \textbf{8.7} \\
-Space (split/join) & 3.6 & 5.5 & 5.1 & 5.9 & \textbf{6.7} \\
-Missing text (chunks) & 1.8 & 4.5 & 3.0 & 4.2 & \textbf{5.6} \\
-Extra text (chunks) & 0.3 & 7.9 & 3.8 & 4.5 & \textbf{0.9} \\
-Line break & 0.6 & 1.2 & 1.2 & 1.4 & \textbf{1.9} \\
-Diacritics & 1.6 & 1.5 & 1.6 & 1.8 & \textbf{2.2} \\
-Punctuation & 2.9 & 1.0 & 0.8 & 0.9 & \textbf{1.0} \\
-Alef maqsura / ta marbuta & 0.4 & 0.8 & 0.8 & 0.9 & \textbf{1.2} \\
-Digits & 4.2 & 0.4 & 0.2 & 0.3 & \textbf{0.3} \\
+Vowel letters (\ar{ا و ي ى}) & 7.2 & 20.5 & 22.8 & 20.2 & 19.7 & \textbf{19.2} \\
+Other: wrong letter & 53.0 & 26.5 & 29.2 & 27.9 & 27.2 & \textbf{26.6} \\
+Other: missing letter & 6.1 & 13.8 & 13.9 & 14.8 & 15.5 & \textbf{15.4} \\
+Other: extra letter & 14.0 & 8.8 & 8.7 & 8.9 & 9.2 & \textbf{9.3} \\
+Hamza/alef forms & 4.3 & 7.8 & 8.9 & 8.3 & 8.7 & \textbf{8.7} \\
+Space (split/join) & 3.6 & 5.5 & 5.1 & 5.9 & 6.7 & \textbf{6.9} \\
+Missing text (chunks) & 1.8 & 4.5 & 3.0 & 4.2 & 5.6 & \textbf{6.2} \\
+Extra text (chunks) & 0.3 & 7.9 & 3.8 & 4.5 & 0.9 & \textbf{1.1} \\
+Line break & 0.6 & 1.2 & 1.2 & 1.4 & 1.9 & \textbf{2.0} \\
+Diacritics & 1.6 & 1.5 & 1.6 & 1.8 & 2.2 & \textbf{2.3} \\
+Punctuation & 2.9 & 1.0 & 0.8 & 0.9 & 1.0 & \textbf{1.0} \\
+Alef maqsura / ta marbuta & 0.4 & 0.8 & 0.8 & 0.9 & 1.2 & \textbf{1.2} \\
+Digits & 4.2 & 0.4 & 0.2 & 0.3 & 0.3 & \textbf{0.3} \\
 \midrule
-CER (\%) & 14.08 & 7.57 & 7.41 & 6.17 & \textbf{4.58} \\
+CER (\%) & 14.08 & 7.57 & 7.41 & 6.17 & 4.58 & \textbf{4.31} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -58,14 +58,14 @@ CER (\%) & 14.08 & 7.57 & 7.41 & 6.17 & \textbf{4.58} \\
 \centering
 \includegraphics[width=0.85\linewidth]{error_categories}
 \caption{CER points per error category (category share $\times$ CER) for three
-models: the bigger models reduce every category.}
+models (the ensemble is the final 7-pass one): the bigger models reduce every category.}
 \label{fig:categories}
 \end{figure}
 
 \paragraph{Findings (measured).}
 \begin{itemize}
   \item \textbf{Vowel letters are the largest single category} for every neural model
-        (about 20\% of the ensemble's errors). Franco writes long vowels freely: an
+        (about 19\% of the final ensemble's errors). Franco writes long vowels freely: an
         \fr{a} may or may not mean \ar{ا}, an \fr{e} may be \ar{ي} or nothing.
   \item \textbf{Bigger models reduce every category but keep the same mix}
         (Figure~\ref{fig:categories}); the shares barely move from the BiLSTM to the
@@ -75,9 +75,52 @@ models: the bigger models reduce every category.}
   \item \textbf{The lookup fails differently}: more than half of its errors are wrong
         letters (whole words written wrongly), and 4.2\% are digits, which the
         neural models handle well.
-  \item \textbf{Errors are concentrated}: the worst 5\% of documents hold 30.4\% of the
-        ensemble's errors (17.9\% for the lookup). The better the model, the more its
+  \item \textbf{Errors are concentrated}: the worst 5\% of documents hold 30.7\% of the
+        final ensemble's errors (17.9\% for the lookup). The better the model, the more its
         remaining errors sit in a few hard documents.
+\end{itemize}
+
+\subsection{What training passes 4--7 fixed}
+
+Table~\ref{tab:p3p7} compares the 3-pass and the 7-pass ensembles in error
+\emph{counts} (shares hide this, because the total shrinks).
+
+\begin{table}[h]
+\centering
+\caption{Character errors of the 3-pass and 7-pass ensembles (clean development set).
+Category counts are computed from the stored shares, so each is exact to about $\pm$10;
+the totals are exact.}
+\label{tab:p3p7}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Category & 3 passes & 7 passes & Change \\
+\midrule
+Other: wrong letter & 37,274 & 34,180 & $-3{,}094$ \\
+Vowel letters & 26,916 & 24,756 & $-2{,}160$ \\
+Other: missing letter & 21,210 & 19,851 & $-1{,}359$ \\
+Hamza/alef forms & 11,836 & 11,136 & $-700$ \\
+Other: extra letter & 12,562 & 11,908 & $-654$ \\
+Space (split/join) & 9,182 & 8,883 & $-299$ \\
+Everything else (digits, marks, line breaks, \dots) & 8,882 & 8,690 & $-192$ \\
+Missing text (chunks) & 7,690 & 7,969 & $+279$ \\
+Extra text (chunks) & 1,286 & 1,352 & $+66$ \\
+\midrule
+Total & 136,837 & 128,737 & $-8{,}100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{The extra passes fixed spelling, not structure}: almost the whole gain is
+        single letters (wrong letters, vowel letters, hamza), what a model learns from
+        seeing more examples of each word.
+  \item \textbf{Missing and extra chunks did not improve} ($+345$ together). These come
+        from long or unusual inputs, where more training of the same kind does not help;
+        it is the one category where the longer training made things slightly worse.
+  \item \textbf{The three 7-pass models make the same kinds of errors}: model~1, model~2
+        and their ensemble are within 0.1 points of each other in every category, which
+        is why the ensemble gains only 0.03 over model~1.
 \end{itemize}
 
 \subsection{Long documents}
@@ -90,8 +133,9 @@ models: the bigger models reduce every category.}
 \end{figure}
 
 The longest quarter of documents (over 2,216 characters) has the highest CER for
-every model (5.7\% for the ensemble, against 3.1\% in the second quarter,
-Figure~\ref{fig:length}). Our explanation, not separately measured: long documents
+every model (5.4\% for the final ensemble, against 2.9\% in the second quarter,
+Figure~\ref{fig:length}; 5.7\% and 3.1\% for the 3-pass ensemble, so the longer
+training helped every length about equally). Our explanation, not separately measured: long documents
 are more often near the length where the Franco gets cut off, and a missing ending
 counts as missing text.
 
@@ -109,34 +153,39 @@ development set. They fall into three kinds:
         word that the Franco spells.
   \item \textbf{Real ambiguity}: Franco \fr{fi} can be either of two words.
 \end{itemize}
+Compared with the 3-pass ensemble, the hamza and \ar{ى}/\ar{ي} counts barely moved
+(for example \ar{ان}~$\rightarrow$~\ar{إن}: 300 vs.\ 302), while the formal-Arabic cases
+fell the most (\ar{التي}~$\rightarrow$~\ar{اللي}: 119 to 94; \ar{يمكن}~$\rightarrow$~\ar{ممكن}:
+58 to 48). Consistent with the estimate below, longer training does not resolve the
+spelling choices the references make inconsistently.
 
 \begin{table}[h]
 \centering
-\caption{Frequent word confusions of the final model (development set).}
+\caption{Frequent word confusions of the final 7-pass ensemble (development set).}
 \label{tab:words}
 \begin{tabular}{lccr}
 \toprule
 Kind & Reference & Our output & Times \\
 \midrule
-\multirow{6}{*}{Hamza} & \ar{ان} & \ar{إن} & 300 \\
- & \ar{أن} & \ar{إن} & 92 \\
+\multirow{6}{*}{Hamza} & \ar{ان} & \ar{إن} & 302 \\
+ & \ar{أن} & \ar{إن} & 82 \\
  & \ar{ايه} & \ar{إيه} & 106 \\
- & \ar{ازاي} & \ar{إزاي} & 91 \\
+ & \ar{ازاي} & \ar{إزاي} & 89 \\
  & \ar{اكتر} & \ar{أكتر} & 76 \\
  & \ar{احنا} & \ar{إحنا} & 58 \\
 \midrule
 \multirow{2}{*}{Final \ar{ى} / \ar{ي}} & \ar{فى} & \ar{في} & 274 \\
  & \ar{اللى} & \ar{اللي} & 111 \\
 \midrule
-Tanween position & \ar{جدًا} & \ar{جداً} & 93 \\
+Tanween position & \ar{جدًا} & \ar{جداً} & 91 \\
 Spelling variant & \ar{علشان} & \ar{عشان} & 111 \\
 \midrule
-\multirow{4}{*}{Formal Arabic in the reference} & \ar{التي} & \ar{اللي} & 119 \\
- & \ar{لكن} & \ar{بس} & 96 \\
- & \ar{يمكن} & \ar{ممكن} & 58 \\
- & \ar{لأن} & \ar{عشان} & 55 \\
+\multirow{4}{*}{Formal Arabic in the reference} & \ar{التي} & \ar{اللي} & 94 \\
+ & \ar{لكن} & \ar{بس} & 94 \\
+ & \ar{يمكن} & \ar{ممكن} & 48 \\
+ & \ar{لأن} & \ar{عشان} & 46 \\
 \midrule
-Ambiguity & \ar{فيه} & \ar{في} & 322 \\
+Ambiguity & \ar{فيه} & \ar{في} & 303 \\
 \bottomrule
 \end{tabular}
 \end{table}

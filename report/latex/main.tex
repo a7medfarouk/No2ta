@@ -30,13 +30,53 @@
 \newcommand{\fr}[1]{\texttt{#1}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
-\title{\textbf{No2ta}: Transliterating Egyptian Franco (Arabizi)\\into Egyptian Arabic Script\\[4pt]
-\large Natural Language Processing, Fall 2026, Cairo University}
-\author{\todo{team member names}}
+\title{No2ta: Transliterating Egyptian Franco (Arabizi) into Egyptian Arabic Script}
+\author{Abdelrahman Ahmed Ragab, Abdelrahman Mostafa Radwan, Ahmed Mohamed Farouk, Mohamed Raed Sayed}
 \date{\today}
 
 \begin{document}
-\maketitle
+
+% ------------------------------------------------------------------ cover page ---
+\begin{titlepage}
+\noindent
+\begin{minipage}[t]{0.5\linewidth}
+  \includegraphics[height=2.8cm]{logo_engineering}
+\end{minipage}%
+\begin{minipage}[t]{0.5\linewidth}
+  \raggedleft\includegraphics[height=2.8cm]{logo_cairo_university}
+\end{minipage}
+
+\vspace{1.2cm}
+\begin{center}
+  {\large Cairo University, Faculty of Engineering}\\[4pt]
+  {\large Natural Language Processing, Fall 2026}\\[1.6cm]
+  {\Huge\bfseries No2ta}\\[10pt]
+  {\LARGE Transliterating Egyptian Franco (Arabizi)\\[4pt] into Egyptian Arabic Script}\\[8pt]
+  {\large Final project report}\\[1.6cm]
+
+  {\large\bfseries Team}\\[8pt]
+  \begin{tabular}{lr}
+    \toprule
+    Student name & Student code \\
+    \midrule
+    Abdelrahman Ahmed Ragab    & 1220011 \\
+    Abdelrahman Mostafa Radwan & 1220013 \\
+    Ahmed Mohamed Farouk       & 1220223 \\
+    Mohamed Raed Sayed         & 1220020 \\
+    \bottomrule
+  \end{tabular}\\[1.2cm]
+
+  {\large\bfseries Submitted to}\\[8pt]
+  {\large
+  Eng.\ Abdullah Haytham\\[2pt]
+  Eng.\ Amira Essam\\[2pt]
+  Eng.\ Aya El Sayed\\[2pt]
+  Eng.\ Menna Salah}
+
+  \vfill
+  {\large \today}
+\end{center}
+\end{titlepage}
 
 \begin{abstract}
 \input{sections/00_abstract}
@@ -53,6 +93,7 @@
 \input{sections/06_results}
 \input{sections/07_error_analysis}
 \input{sections/08_final_model}
+\input{sections/08b_tried}
 \input{sections/09_system_demo}
 \input{sections/10_workload}
 \input{sections/11_conclusion}

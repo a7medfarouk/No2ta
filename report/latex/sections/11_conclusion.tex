@@ -8,21 +8,32 @@ findings carry the project:
         decision was measured on the right target.
   \item \textbf{Letters, not words.} Franco spelling is too free for a word vocabulary;
         letter-level models with learned embeddings handle unseen words naturally.
-  \item \textbf{Capacity and data together.} A BiLSTM cannot use 9.3M pieces; a
-        42M-parameter Transformer trained for three passes can, and brings CER from
-        6.17\% to 4.63\% (4.58\% as an ensemble).
+  \item \textbf{Capacity, data and training time together.} A BiLSTM cannot use 9.3M
+        pieces; a 42M-parameter Transformer can, and brings CER from 6.17\% to 4.63\%
+        after three passes and 4.34\% after seven, with a learning-rate cooldown at
+        the end (4.31\% as an ensemble; 0.02201 on the Kaggle leaderboard).
 \end{enumerate}
+
+\paragraph{What did not work, and why.} Methods that add a second opinion built from
+the same data did not help a strong model: MBR combination of correlated outputs
+($-0.004$) and shallow fusion with a letter language model trained on our own Arabic
+(it helped the small Transformer by 0.14--0.18 points but made the ensemble worse). With
+no extra data allowed, the most reliable gains came from training the big models
+longer and more gently.
 
 \paragraph{Limitations.} Part of the remaining error is in the references themselves
 (inconsistent hamza and \ar{ى}/\ar{ي} spelling, formal-Arabic translations), so CER
 cannot reach zero. Documents are translated sentence by sentence, so context does
-not cross sentence boundaries. The ensemble doubles prediction time for a small gain.
+not cross sentence boundaries. The ensemble doubles prediction time for a small gain
+(0.03 points). The final 7-pass models were chosen on the development set and not
+re-scored on the internal test set.
 
 \paragraph{Future work.}
 \begin{itemize}
-  \item more training passes for model~1 (in Figure~\ref{fig:curves_big} the
-        development loss was still going down slowly at the end, while devmini CER
-        had mostly flattened, so the gain is uncertain);
+  \item more passes would likely help a little less each time (passes 4--5 gave
+        $-0.21$ and passes 6--7 $-0.08$ for model~1);
+  \item a second, more different model for the ensemble (another architecture or
+        input feature), since two models of the same kind make the same errors;
   \item a guard against repetition loops in decoding;
   \item translating with more context (whole lines or neighbouring sentences);
   \item learning which spelling a document's author prefers (for example, hamza or

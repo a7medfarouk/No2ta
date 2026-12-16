@@ -7,9 +7,14 @@ embeddings) on the same BiLSTM, and four model families (a word-lookup baseline,
 a BiLSTM encoder--decoder with attention, and a small and a large Transformer).
 Learned letter embeddings clearly beat words (7.57\% vs.\ 46.06\% CER), because
 about a quarter of Franco words fall outside a 50k-word vocabulary. Our final
-system is an ensemble of two 42M-parameter character Transformers decoded with
-beam search, which reaches \textbf{4.54\% CER and 11.38\% WER} on our held-out
-internal test set (4.58\% / 11.53\% on the clean development set), against 14.08\%
-for the word lookup and 6.17\% for the best BiLSTM. An error analysis shows that
-the remaining errors are mostly vowel letters, hamza forms and words that the
-references themselves spell inconsistently.
+system is an ensemble of two 42M-parameter character Transformers, trained for
+seven passes over the data with a final learning-rate cooldown and decoded with beam
+search. It reaches \textbf{4.31\% CER and 10.76\% WER} on the clean development set
+(the 3-pass version: 4.58\%, and 4.54\% on our held-out internal test set), against
+14.08\% for the word lookup and 6.17\% for the best BiLSTM, and scored 0.02201 on the
+course's Kaggle leaderboard. Minimum Bayes risk combination and shallow fusion with an
+Arabic letter language model did not help the strong ensemble; cutting over-long
+sentences into equal parts helped documents with very long sentences. An error
+analysis shows that the remaining errors are mostly vowel letters, hamza forms and
+words that the references themselves spell inconsistently, and that the extra
+training fixed single letters rather than missing chunks.

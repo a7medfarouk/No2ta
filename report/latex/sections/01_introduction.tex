@@ -32,7 +32,7 @@ optional, and the references themselves write the same word both with and
 without it (Section~\ref{sec:errors}).
 
 \paragraph{Evaluation.} Teams are ranked by the character error rate (CER) on a
-hidden test set. We report CER, word error rate (WER) and exact match, all
+hidden test set (a Kaggle in-class competition, Section~\ref{sec:kaggle}). We report CER, word error rate (WER) and exact match, all
 computed on \emph{whole documents}, exactly as given (spaces and line breaks count):
 \begin{align*}
 \text{CER} &= \frac{\sum_d \text{edit\_distance}_{\text{char}}(\text{ref}_d, \text{pred}_d)}{\sum_d |\text{ref}_d|_{\text{char}}}, &
@@ -53,7 +53,11 @@ representations, at least two models, an error analysis and a working demo.
   \item A controlled feature experiment showing that letter-level input beats
         word-level input by a wide margin (Section~\ref{sec:features}).
   \item Four model families, from a word lookup to a 42M-parameter Transformer,
-        with beam search, checkpoint averaging and ensembling (Section~\ref{sec:models}).
+        with beam search, checkpoint averaging, ensembling and a learning-rate
+        cooldown over seven passes (Section~\ref{sec:models}).
+  \item Measured attempts beyond that, each with a rule fixed in advance: MBR system
+        combination, shallow fusion with an Arabic letter language model, balanced
+        cutting of long sentences (Section~\ref{sec:tried}).
   \item An error analysis that splits every character error into a category, for
         every model (Section~\ref{sec:errors}).
 \end{itemize}

@@ -2,7 +2,10 @@
 
 **Franco (Arabizi) → Egyptian Arabic script, letter by letter.**
 No2ta takes Egyptian Arabic written in Latin letters and digits (`ana 3ayza aroo7 el gam3a`) and writes it in
-Arabic script (أنا عايزة أروح الجامعة). Course project for NLP, Fall 2026, Cairo University.
+Arabic script (أنا عايزة أروح الجامعة). Course project for NLP, Fall 2026, Faculty of Engineering, Cairo University.
+
+**Team:** Abdelrahman Ahmed Ragab, Abdelrahman Mostafa Radwan, Ahmed Mohamed Farouk, Mohamed Raed Sayed.
+**Teaching assistants:** Eng. Abdullah Haytham, Eng. Amira Essam, Eng. Aya El Sayed, Eng. Menna Salah.
 Only the provided training data is used: no external data, no pretrained models.
 
 ## Results

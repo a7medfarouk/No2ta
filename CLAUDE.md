@@ -1,4 +1,4 @@
-# No2ta — project state and context (as of 2026-12-14)
+# No2ta — project state and context (as of 2026-12-16)
 
 Franco (Arabizi) → Egyptian Arabic, character level. Cairo University NLP course, Fall 2026, team of 4.
 Teams are ranked by **CER** on a hidden test given **one day before delivery (week 13)**.
@@ -13,13 +13,12 @@ No external data, no pretrained models.
 - Decide by measurement, with the decision rule set **before** seeing results; don't move goalposts.
 
 ## Final result (the model to use)
-**Ensemble of two big Transformers + beam 3 + TA punctuation rule.**
-- Model 1: `runs/tf_big_p3/avg2.pt` (3 passes, seed 42, average of last 2 snapshots)
-- Model 2: `runs/tf_big2/avg4.pt` (3 passes, seed 7, average of last 4 snapshots)
-- **test_internal: CER 4.54%, WER 11.38%** · clean dev: 4.58% / 11.53%
-- Best single model (model 1 avg2 + beam 3): test_internal 4.60% / 11.51%, dev 4.63%.
-  The ensemble wins by ~0.05 on both sets (models make very similar mistakes). Note: test_internal
-  was also used for the ensemble-vs-single choice, so 4.54% is very slightly optimistic.
+**Ensemble of two big Transformers after 7 passes + beam 3 + TA punctuation rule.**
+- Model 1: `runs/tf_big_p7/avg2.pt` (seed 42) = `checkpoints/final/model1.pt`
+- Model 2: `runs/tf_big2_p7/best.pt` (seed 7) = `checkpoints/final/model2.pt`
+- **clean dev: CER 4.31%, WER 10.76%** (not re-scored on test_internal). Kaggle public **0.02201**;
+  with `--cut balanced` 0.02202. Both marked final on Kaggle (competition closed 2026-12-16).
+- Model 1 alone 4.34%, model 2 alone 4.40%. The old 3-pass ensemble: dev 4.58%, test_internal 4.54%.
 
 ## All results (clean dev = 1,713 whole docs; CER / WER)
 | Model / setup | CER | WER |
@@ -35,7 +34,10 @@ No external data, no pretrained models.
 | + avg2 + beam 3 (test_internal 4.81%) | 4.83% | 12.21% |
 | + 3rd pass (new punctuation keys) | 4.63% | 11.64% |
 | Model 2 alone (avg4, beam 3) | 4.71% | 11.82% |
-| **Ensemble model 1 + model 2, beam 3** | **4.58%** | **11.53%** |
+| Ensemble model 1 + model 2, beam 3 (3 passes) | 4.58% | 11.53% |
+| Ensemble, 5 passes | 4.39% | 10.96% |
+| Model 1, 7 passes (avg2, beam 3) | 4.34% | 10.83% |
+| **Ensemble, 7 passes (final)** | **4.31%** | **10.76%** |
 
 Gains on the big model: 2nd pass −0.40, 3rd pass −0.20, beam 3 ≈ −0.1 (beam 5 adds nothing),
 averaging last 2 copies ≈ −0.07 (older copies help less or hurt), ensemble −0.05.
@@ -71,7 +73,7 @@ averaging last 2 copies ≈ −0.07 (older copies help less or hurt), ensemble �
 ## Code map (`src/no2ta/`)
 normalize.py (cleaning) · special.py (TA rules, answer keys, punctuation) · pieces.py (cut/glue) · split.py (build data) ·
 vocab.py, data.py (batching) · models/{baselines,lstm_attn,transformer,ensemble}.py · train.py · decode.py (NeuralTranslator) ·
-predict.py · metrics.py · average.py (checkpoint averaging) · check_submission.py. Tests: `uv run pytest` (75 pass).
+predict.py · metrics.py · average.py (checkpoint averaging) · check_submission.py. Tests: `uv run pytest` (95 pass).
 
 ## Commands
 ```
@@ -98,12 +100,12 @@ Big model needs ~18 GB at 48k-token batches (Colab A100); on an 8 GB laptop use 
 
 ## Done
 Data pipeline + clean keys · 3 features · lookup, BiLSTM, Transformer (small/big) · KV-cache greedy, beam search,
-checkpoint averaging, ensemble · final model chosen and scored · TA punctuation rule · test-day path + checker.
+checkpoint averaging, ensemble · 7 passes with LR cooldown · final model · TA punctuation rule · test-day path +
+checker · competition submitted · tried: MBR (`combine.py`), LM shallow fusion (`char_lm.py`, `fusion.py`,
+`train_lm.py`), balanced cutting (`--cut balanced`, used), beam `--alpha` · error analysis on the final model ·
+demo on the final models · README · report updated (`report/latex`, new section `08b_tried.tex`) · walkthrough.
 
 ## Left
-1. Download/share the 2 final model files (and logs/scores) so the team can work locally.
-2. **Error-analysis script** in the repo (today's breakdown lived in scratch scripts) — run on `final_scores/dev_ensemble.csv`.
-3. **Gradio demo** (`demo/app.py` is empty): Franco in, Arabic out, using the final ensemble (greedy/beam switch).
-4. **Report** (results above are its backbone) and a **README** (setup, train, predict, demo).
-5. Small: measure laptop timing for the ensemble; tag the data version `data-v1`; confirm competition platform/format.
-6. Optional: loop guard in decoding; a 4th pass for model 1 if units/time remain.
+1. Report: team names, workload table, demo screenshot (`figures/demo.png`); compile with XeLaTeX and check table widths.
+2. Optional: final ensemble on test_internal; pass 5–7 `log.csv` files into `report/runs/` for the curve figure.
+3. Make the GitHub repo private; upload deliverables to Classroom; laptop cleanup (`lm_train.tsv`, failed LM runs).

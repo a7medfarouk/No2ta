@@ -63,13 +63,15 @@ def models(res: pd.DataFrame) -> None:
     """Dev CER of every model, best at the top."""
     names = {"lookup": "Word lookup", "lstm_word": "BiLSTM, words (100k)", "lstm_onehot": "BiLSTM, one-hot (100k)",
              "lstm_char": "BiLSTM, learned letters (100k)", "tf_small": "Small Transformer (100k)",
-             "lstm_char_full": "BiLSTM, learned letters (all data)", "model2_avg4": "Big Transformer, model 2",
-             "model1_avg2": "Big Transformer, model 1", "ensemble": "Ensemble (final)"}
-    dev = res[res.eval_set == "dev"].sort_values("cer_pct", ascending=False)
+             "lstm_char_full": "BiLSTM, learned letters (all data)", "model2_avg4": "Big Transformer, model 2 (3 passes)",
+             "model1_avg2": "Big Transformer, model 1 (3 passes)", "ensemble": "Ensemble (3 passes)",
+             "model2_p7": "Big Transformer, model 2 (7 passes)", "model1_p7": "Big Transformer, model 1 (7 passes)",
+             "ensemble_p7": "Ensemble (7 passes, final)"}
+    dev = res[(res.eval_set == "dev") & res.run.isin(names)].sort_values("cer_pct", ascending=False)
     cap = 16   # the words BiLSTM (46%) is cut at the axis end, its value printed
-    fig, ax = plt.subplots(figsize=(5.2, 2.9))
+    fig, ax = plt.subplots(figsize=(5.2, 3.4))
     y = np.arange(len(dev))
-    colors = [C[1] if r == "ensemble" else C[0] for r in dev.run]
+    colors = [C[1] if r == "ensemble_p7" else C[0] for r in dev.run]
     ax.barh(y, dev.cer_pct.clip(upper=cap), 0.62, color=colors, edgecolor="white", linewidth=1)
     for yi, v in zip(y, dev.cer_pct):
         ax.text(min(v, cap) + 0.2, yi, f"{v:.2f}" + ("  (bar cut)" if v > cap else ""),
@@ -99,27 +101,28 @@ def curves_small() -> None:
 
 
 def curves_big() -> None:
-    """The two big Transformers over 3 passes: devmini CER and dev loss (two panels, one axis each)."""
-    runs = [("tf_big_p3", "Model 1 (seed 42)"), ("tf_big2", "Model 2 (seed 7)")]
-    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.5))
+    """The two big Transformers over all 7 passes: devmini CER and dev loss (two panels, one axis each).
+    The pass-7 logs hold the whole history (each pass continued a copy of the previous run)."""
+    runs = [("tf_big_p7", "Model 1 (seed 42)"), ("tf_big2_p7", "Model 2 (seed 7)")]
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.7))
     for i, (run, label) in enumerate(runs):
         log = pd.read_csv(RUNS / run / "log.csv")
         axes[0].plot(log.step / 1000, 100 * log.cer, color=C[i], label=label)
         axes[1].plot(log.step / 1000, log.dev_loss, color=C[i], label=label)
-    log = pd.read_csv(RUNS / "tf_big_p3" / "log.csv")
-    passes = [log.step[log.epoch == e].min() / 1000 for e in (6, 11)]   # 5 slices = 1 pass
+    log = pd.read_csv(RUNS / "tf_big2_p7" / "log.csv")
+    passes = [log.step[log.epoch == e].min() / 1000 for e in (6, 11, 16, 21, 26, 31)]   # 5 slices = 1 pass
     for ax in axes:
         for p in passes:
             ax.axvline(p, color=INK2, linewidth=0.6, linestyle=(0, (3, 3)))
         ax.set_xlabel("Training steps (thousands)")
-    axes[0].set_ylim(4, 8)
+    axes[0].set_ylim(3.8, 8)
     axes[0].set_ylabel("devmini CER (%)")
-    axes[1].set_ylim(0.15, 0.25)
+    axes[1].set_ylim(0.14, 0.25)
     axes[1].set_ylabel("dev loss")
     for ax in axes:
         top = ax.get_ylim()[1]
-        for p, t in zip([0, *passes], ["pass 1", "pass 2", "pass 3"]):
-            ax.text(p + 0.8, top, t, fontsize=7, color=INK2, va="bottom")
+        for p, t in zip([0, *passes], [f"p{i}" for i in range(1, 8)]):
+            ax.text(p + 1.5, top, t, fontsize=6.5, color=INK2, va="bottom")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.08))
     fig.tight_layout()
@@ -138,7 +141,7 @@ def error_categories(err: pd.DataFrame) -> None:
         "Line breaks": ["line break"],
         "Alef maqsura, ta marbuta, digits, marks": ["ya/alef maqsura", "ta marbuta", "digits", "diacritics", "punctuation"],
     }
-    runs = [("lstm_char", "BiLSTM (100k)"), ("lstm_char_full", "BiLSTM (all data)"), ("ensemble", "Ensemble (final)")]
+    runs = [("lstm_char", "BiLSTM (100k)"), ("lstm_char_full", "BiLSTM (all data)"), ("ensemble_p7", "Ensemble (final)")]
     err = err.set_index("run")
     y = np.arange(len(groups))
     fig, ax = plt.subplots(figsize=(5.6, 3.2))
@@ -155,14 +158,14 @@ def error_categories(err: pd.DataFrame) -> None:
 
 
 def by_length(err: pd.DataFrame) -> None:
-    runs = [("lstm_char", "BiLSTM (100k)"), ("lstm_char_full", "BiLSTM (all data)"), ("ensemble", "Ensemble (final)")]
+    runs = [("lstm_char", "BiLSTM (100k)"), ("lstm_char_full", "BiLSTM (all data)"), ("ensemble_p7", "Ensemble (final)")]
     err = err.set_index("run")
     x = np.arange(4)
     fig, ax = plt.subplots(figsize=(4.6, 2.4))
     for i, (run, label) in enumerate(runs):
         vals = [err.loc[run, f"cer_len_q{q}_pct"] for q in range(1, 5)]
         bars = ax.bar(x + (i - 1) * 0.27, vals, 0.25, color=C[i], label=label, edgecolor="white", linewidth=0.8)
-        if run == "ensemble":
+        if run == "ensemble_p7":
             ax.bar_label(bars, fmt="%.1f", fontsize=7, padding=2, color=INK)
     ax.set_xticks(x, ["shortest\n(≤1,132)", "2nd\n(≤1,572)", "3rd\n(≤2,216)", "longest\n(≤4,671)"])
     ax.set_xlabel("Document length quarter (reference characters)")

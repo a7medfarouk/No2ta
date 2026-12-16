@@ -1,4 +1,6 @@
-# No2ta: walkthrough and handoff (as of 2026-12-15, competition day)
+# No2ta: walkthrough and handoff (as of 2026-12-16, after the competition)
+
+Team: Abdelrahman Ahmed Ragab, Abdelrahman Mostafa Radwan, Ahmed Mohamed Farouk, Mohamed Raed Sayed.
 
 Read this to (a) understand everything we did and why, for the discussion, and (b) continue the work:
 give an AI assistant this file plus the repository and it has the full context. `CLAUDE.md` in the
@@ -125,8 +127,8 @@ Same BiLSTM, same `train_100k`, same settings, so only the input representation 
 | **Word lookup** (`baselines.py`) | each Franco word → its most common Arabic spelling in training; unknown words copied | 14.08% — the safety net |
 | **BiLSTM + attention** (`lstm_attn.py`) | 2-layer bidirectional LSTM encoder, 2-layer LSTM decoder, Luong attention, emb 128, hidden 256, ~4M weights | 7.57% (100k); **6.17%** on all data (1 pass) |
 | **Small Transformer** (`transformer.py`, `--size small`) | 4 enc / 3 dec layers, d=256, 4 heads, 6.45M weights | 7.41% (100k) |
-| **Big Transformer** (`--size big`) | 8 enc / 4 dec layers, d=512, 8 heads, ff 2048, pre-norm, sinusoidal positions, 42.3M weights | 4.63% after 3 passes (avg2, beam 3) |
-| **Ensemble** (`ensemble.py`) | two big Transformers (seeds 42 and 7) averaging their probabilities at every letter | **4.58%** — the final model |
+| **Big Transformer** (`--size big`) | 8 enc / 4 dec layers, d=512, 8 heads, ff 2048, pre-norm, sinusoidal positions, 42.3M weights | 4.63% after 3 passes, **4.34% after 7** (avg2, beam 3) |
+| **Ensemble** (`ensemble.py`) | two big Transformers (seeds 42 and 7) averaging their probabilities at every letter | 4.58% (3 passes), **4.31% (7 passes) — the final model** |
 
 **Why the Transformer won, honestly:** at the same small size and data it only ties the BiLSTM
 (7.41 vs 7.57). Its lead comes from **scale**: 10× the weights *and* all 9.3M pieces. The BiLSTM couldn't
@@ -152,7 +154,7 @@ training. The dev loss is plain cross-entropy with dropout off. Normal.
 
 | Technique | What it does | Measured gain |
 |---|---|---|
-| **More passes** | pass 2: −0.40; pass 3: −0.20 | 5.39 → 4.99 → ~4.63 |
+| **More passes** | pass 2: −0.40; pass 3: −0.20; passes 4–5: −0.21; passes 6–7 (cooldown): −0.08 (model 1) | 5.39 → 4.99 → 4.63 → 4.42 → 4.34 |
 | **Beam search (K=3)** | keeps the 3 best partial outputs instead of 1, length-normalised | ≈ −0.1; never worse in our checks; beam 5 added nothing over 3 |
 | **Checkpoint averaging** | average the weights of the last K snapshots (smoother model) | avg2 ≈ −0.07; avg4/avg8 helped less (older copies are worse) |
 | **Ensemble of 2 seeds** | average two models' predictions letter by letter (works with beam) | −0.05 (the two models make very similar mistakes) |
@@ -173,6 +175,39 @@ Weights from *different* runs can't be averaged (different training paths); only
   Caveat we state openly: test_internal was then also used for a choice, so 4.54% is very slightly optimistic.
 - **Trying every average on Kaggle (user's question):** rejected. Differences of 0.005–0.03 are below the
   public leaderboard's noise; choosing on it would be choosing on luck.
+- **This was the 3-pass choice. The final model changed on 15–16 Dec (§8b).**
+
+## 8b. Passes 4–7 and the final model (15–16 Dec)
+
+- **Training longer, more gently:** both models continued for 4 more passes (epochs 16–35). The schedule is
+  `lr = base × min(step/1000, √(1000/step))`; `--resume` with a new `--lr` changes the base from the next step.
+  From the logs: model 1 7e-4 → 3.5e-4 from epoch 23, 3.5e-4 all of pass 6, then a **cooldown** halving
+  every epoch (8.75e-5, 4.4e-5, 2.2e-5) stopped after epoch 33 (6.6 passes); model 2 7e-4 → 3.5e-4 from epoch
+  21, 1.75e-4 in epochs 29–30, then a gentler cooldown 8.75e-5 → 2.2e-5 over epochs 31–35.
+  The actual rate is about 0.1 × base at these steps.
+- **Snapshot choice:** after 5 and 7 passes, avg2/avg4/avg8/best of each model scored on full dev (beam 3),
+  best kept. 7 passes: model 1 avg2 **4.3439%**, model 2 best **4.4003%**. After the cooldown all four
+  candidates are within 0.03 (snapshots of a slow run are almost the same model).
+- **Ensembles:** 5 passes 4.3930% (rule: beat model 1 alone by ≥0.02 → passed); **7 passes 4.3117%,
+  WER 10.76%** (rule: beat the 5-pass ensemble by ≥0.02 → passed by 0.081). Final files: `tf_big_p7/avg2.pt` +
+  `tf_big2_p7/best.pt` = `checkpoints/final/model1.pt`, `model2.pt`. Not re-scored on test_internal.
+- **Kaggle public:** model 1 (5 passes) 0.02279 · ensemble 5 passes 0.02226 · **ensemble 7 passes 0.02201** ·
+  same + balanced cutting 0.02202. Finals marked: the last two. Every step improved Kaggle in the same order as dev.
+- **Tried and rejected (rules set before results, ≥0.02 on dev):**
+  - **MBR** (`combine.py`): per sentence pick the output closest to the others; ensemble + model 1 + model 2 →
+    4.3895 vs 4.3930 (−0.004, 178 docs changed). Fails because the outputs are correlated.
+  - **LM shallow fusion** (`models/char_lm.py`, `models/fusion.py`, `train_lm.py`): a 10.8M decoder-only Arabic
+    letter LM trained only on our Arabic (perplexity 3.13); score = log p_model + λ·log p_LM (LM's end-of-text
+    ignored). Small Transformer: 6.88 → 6.74 (λ 0.2) → 6.70 (λ 0.4), helps. 7-pass ensemble: 4.3328 / 4.3757 /
+    4.4441 at λ 0.2 / 0.3 / 0.4, worse. Why: same Arabic as the decoder already learned, without the Franco
+    context; fusion gains in the literature come from extra text, which we can't use. A first attempt (the
+    translation model with a dummy input as LM) diverged 3 times.
+  - **Beam length setting α:** α > 1 changed nothing on a small check; only α = 0 changed outputs (shorter).
+- **Used: balanced cutting** (`--cut balanced`): sentences over 384 letters are cut into equal parts instead of
+  384 + a short rest. The hidden test has no line breaks (243 sentences over 384). On the 161 dev documents
+  (line breaks removed) whose cut changes: small model 11.05 → 10.90, ensemble 5.81 → 5.77.
+- **Test input check:** test Franco vs dev Franco: no unseen characters, fewer unseen words (2.90% vs 3.88%),
+  shorter docs (median 1,581 vs 1,891), no URLs. Dev is a fair stand-in.
 
 ---
 
@@ -195,19 +230,22 @@ Weights from *different* runs can't be averaged (different training paths); only
 
 ## 10. Error analysis (`src/no2ta/error_analysis.py`, `results/error_analysis.csv`)
 
-Every character edit is classified (the counts add up exactly to the CER edits). For the final ensemble on dev:
+Every character edit is classified (the counts add up exactly to the CER edits). For the final (7-pass) ensemble on dev:
 
 | Category | Share of errors |
 |---|---|
-| other letter errors (wrong 27%, missing 15%, extra 9%) | ~52% |
-| vowel letters (ا و ي ى added/dropped) | 20% |
+| other letter errors (wrong 27%, missing 15%, extra 9%) | ~51% |
+| vowel letters (ا و ي ى added/dropped) | 19% |
 | alef/hamza (أ إ آ vs ا …) | 9% |
 | spaces (word split/joined) | 7% |
 | missing text (runs of 10+ deleted chars) | 6% |
 | diacritics, line breaks, digits, punctuation, ة/ه, ي/ى | each ≤ 2% |
 
-- **Errors are concentrated:** the worst 5% of documents hold ~30% of all errors.
-- **Longer documents are harder:** CER 3.1% in the 2nd length quarter vs 5.7% in the longest quarter.
+- **Errors are concentrated:** the worst 5% of documents hold ~31% of all errors.
+- **Longer documents are harder:** CER 2.9% in the 2nd length quarter vs 5.4% in the longest quarter.
+- **3 → 7 passes: −8,100 errors**, almost all single letters (wrong −3,094, vowels −2,160, missing −1,359,
+  hamza −700); missing/extra chunks got slightly worse (+345). Model 1, model 2 and the ensemble have the same
+  error mix (within 0.1 points per category), so the ensemble gains only 0.03.
 - **Vowels and hamza** are inherently ambiguous: Franco often doesn't show them; the "right" spelling is a
   writer's choice. Estimated floor that no model removes: ~0.5–1 point (estimate).
 - Weak models fail differently: words model → missing text (unseen words); small models → more extra text (loops).
@@ -235,7 +273,15 @@ Every character edit is classified (the counts add up exactly to the CER edits).
 | Try every average on Kaggle (user) | Rejected | below the public leaderboard's noise |
 | T4 / TPU for test day (user) | Rejected; L4 used | T4 has no bf16; our code doesn't run on TPU |
 | Laptop vs Colab for predictions (user) | Colab L4 | faster; laptop kept as backup |
-| More passes on both models on competition day (user) | **In progress**: passes 4–5 (`tf_big_p5`, `tf_big2_p5`) | ~−0.1 expected on dev (estimate); rule: use only if the new ensemble beats 4.583 by ≥0.03 on dev |
+| More passes on both models on competition day (user) | **Done**: passes 4–7 | 4.583 → 4.393 (5 passes) → 4.312 (7 passes) on dev |
+| Lower the learning rate even more for pass 7 (user) | **Done** (cooldown) | −0.08 per model on top of pass 5 |
+| MBR on set A only (user) | Rejected | −0.004, below the 0.02 rule |
+| A small language model in decoding (user's idea) | Built, rejected for the final | helped the small model, hurt the ensemble at every λ |
+| n-gram LM instead (user) | Not built | research: neural LM stronger; same data problem |
+| Compare the test input with dev (user) | **Done** | dev is a fair stand-in |
+| Balanced cutting of long sentences | **Used** (2nd final submission) | −0.04 on the long-sentence documents |
+| Beam length setting α | Not used | no change for α > 1 |
+| Demo: only the final ensemble (beam 3 / greedy) + earlier models (user) | **Done** | single-model options were just weaker versions of the final |
 | Fix the 2 flagged test documents with the single model's output | Optional, not done yet | ~0.0003 on Kaggle (estimate), no training, no answers used |
 | Make the repo private | Recommended | rules give zero for sharing code with other teams |
 
@@ -260,7 +306,10 @@ Every character edit is classified (the counts add up exactly to the CER edits).
 - **How did you avoid overfitting to dev?** devmini only for training checks; rules set before results; test_internal scored once.
 - **Why remove broken documents from dev?** Their Franco is cut off — the answer contains text that isn't in the input. They inflated CER by 5 points and the hidden test doesn't have them.
 - **What are the remaining errors?** Vowel letters and hamza choices Franco doesn't show, letter confusions in rare words, word splits, missing text in long documents.
-- **What would you do with more time?** Longer training / bigger Transformer, more ensemble members, a loop guard, training on whole lines to learn context across sentences.
+- **What would you do with more time?** A more different second model for the ensemble, a loop guard, training on whole lines to learn context across sentences. More passes would give less each time (−0.21, then −0.08).
+- **Why lower the learning rate at the end (cooldown)?** Late in training the steps mostly jiggle around a good point; smaller steps let the model settle into it. Measured −0.08 per model for passes 6–7.
+- **Why didn't the language model help?** It learned the same Arabic as the decoder, without seeing the Franco; for a strong model it is a worse second opinion. It only helps a lot with extra text, which the rules forbid. It did help the weak small model.
+- **What is MBR?** Pick, per sentence, the candidate that agrees most with the others (smallest total edit distance). It needs different candidates; ours were too similar (−0.004).
 - **Where does the hidden test's format enter?** `special.py` (digits, punctuation) and `predict.translate_documents` (same path for dev and test).
 
 ---
@@ -269,9 +318,9 @@ Every character edit is classified (the counts add up exactly to the CER edits).
 
 ```
 src/no2ta/   normalize.py special.py pieces.py split.py vocab.py data.py features.py
-             models/{baselines,lstm_attn,transformer,ensemble}.py train.py decode.py predict.py
-             metrics.py average.py error_analysis.py check_submission.py
-tests/       pytest suite (80 tests)      demo/app.py   Gradio demo (all models selectable)
+             models/{baselines,lstm_attn,transformer,ensemble,char_lm,fusion}.py train.py decode.py predict.py
+             metrics.py average.py error_analysis.py check_submission.py combine.py train_lm.py
+tests/       pytest suite (95 tests)      demo/app.py   Gradio demo (final ensemble beam 3/greedy + earlier models)
 notebooks/   01_eda.ipynb · colab_train.ipynb · colab_competition.ipynb · colab_pass5_model{1,2}.ipynb
 results/     results.csv (every model's scores) · error_analysis.csv · error_confusions.csv
 report/      latex/ (the report; \todo marks the gaps) · runs/*/log.csv · eda_brief.md · this file
@@ -283,7 +332,8 @@ Not in git (gitignored): `data/` (raw + processed data, test files in `data/test
 `no2ta_data.zip` (processed data; old answer keys) · `test_like_v2/` (current keys) · `test.csv` ·
 `runs/tf_big`, `tf_big_p3` (model 1), `tf_big2` (model 2), `final_scores/` (all final predictions) ·
 `laptop_models/no2ta_laptop_models.zip` (BiLSTMs, tf_small, lookup + their dev predictions) ·
-`competition_parts/`, `submission_ensemble.csv`, `submission_single.csv` · new: `runs/tf_big_p5`, `tf_big2_p5`, `final_scores_p5/`.
+`competition_parts/`, `submission_ensemble.csv`, `submission_single.csv` · `runs/tf_big_p5..p7`, `tf_big2_p5..p7`,
+`final_scores_p5/` (pass 5–7 scores, `dev_ens_final.csv`, `submission_ens_final.csv`, `submission_ens_final_balanced.csv`) · `lm/lm.pt` (the letter LM).
 
 **Commands**
 ```
@@ -301,21 +351,15 @@ uv run python demo/app.py                                  # demo at http://127.
 
 ## 14. Status and next steps (for whoever continues)
 
-**Done:** data pipeline, 3 features, 4 model types, beam/averaging/ensemble, final model, error analysis,
-demo, README, report draft, competition submissions (ensemble 0.02346 public).
+**Done:** data pipeline, 3 features, 4 model types, beam/averaging/ensemble, 7 passes with a learning-rate
+cooldown, final model (7-pass ensemble, dev 4.31%, Kaggle 0.02201), tried methods (MBR, LM fusion, balanced
+cutting), error analysis on the final model, demo on the final models, README, report (all sections updated),
+competition finals marked (ensemble 7 passes, with and without balanced cutting).
 
-**In progress (15 Dec, from 3 pm):** passes 4–5 for both big models on Colab (`colab_pass5_model1/2.ipynb`,
-~3.5 h on A100). Then:
-1. Cell 8 of each notebook: avg2/4/8 dev scores (in `runs/final_scores_p5/`).
-2. Score the new ensemble (best average of each) on dev. **Use it only if it beats 4.583% by ≥0.03.**
-3. If it wins: score it once on test_internal; predict the test (competition notebook with new model paths);
-   submit; mark it final with the current ensemble. Add rows to `results/results.csv`; run `error_analysis`
-   with `--pred ensemble_p5=...`; copy the new `log.csv` files to `report/runs/` and rerun `make_figures.py`;
-   point the demo/README/CLAUDE.md at the new files. If it doesn't win: one sentence in the report.
-
-**Report to finish (`report/latex`, search `\todo`):** team names, workload table, demo screenshot
-(`figures/demo.png`), a competition section (§9 above), the 4.637 vs 4.631 note (§10). Recompile with XeLaTeX.
-
-**Other open items:** download the final models to a laptop (`checkpoints/final/model1.pt`, `model2.pt`) for the
-demo; optional fix for the 2 flagged documents; laptop cleanup (`last.pt` files, the local zip, old keys
-backup); make the GitHub repo private; upload deliverables to Classroom.
+**Left:**
+1. Report (`report/latex`, search `\todo`): team names, workload table, demo screenshot (`figures/demo.png`).
+   Recompile with XeLaTeX and check the new tables fit the page (Tables 5, 9 and the tried-methods table).
+2. Optional: score the final ensemble on test_internal (~25 min A100) for one more independent number.
+3. Optional: copy the pass 5–7 `log.csv` files from Drive into `report/runs/` to extend the training-curve figure.
+4. Make the GitHub repo private; upload deliverables to Classroom; laptop cleanup
+   (`data/processed/pieces/lm_train.tsv`, failed LM runs in `C:\no2ta_runs`).
