@@ -108,6 +108,7 @@ def main() -> None:
     ap.add_argument("--eval-every", type=int, default=1_000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--init", type=Path, help="start from this trained LM's weights (new data, fresh schedule)")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -136,6 +137,9 @@ def main() -> None:
         opt.load_state_dict(state["opt"])
         step, best = state["step"], state["best"]
         print(f"resuming at step {step:,} (best dev loss {best:.4f})")
+    elif args.init:
+        model.load_state_dict(torch.load(args.init, map_location="cpu", weights_only=False)["model"])
+        print(f"starting from the weights in {args.init}")
     n = sum(p.numel() for p in model.parameters())
     print(f"char LM: {n:,} weights | {len(vocab)} Arabic symbols | device {device}{' (bf16)' if use_amp else ''}")
 
@@ -162,6 +166,9 @@ def main() -> None:
     writer = csv.writer(log)
     if not args.resume:
         writer.writerow(["step", "lr", "train_loss", "dev_loss", "dev_ppl", "minutes"])
+    if args.init and not args.resume:
+        best = dev_loss()                              # only save best.pt when it beats the starting LM
+        print(f"starting dev loss {best:.4f} (ppl {math.exp(best):.2f})")
     model.train()
     run_loss, run_n, t0 = 0.0, 0, time.time()
     for idx in batches[step:]:

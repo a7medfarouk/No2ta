@@ -46,6 +46,26 @@ def test_split_long_respects_max_len_and_rebuilds_text():
         assert "".join(p + sep for p, sep in parts) == s
 
 
+def test_balanced_split_respects_max_len_rebuilds_text_and_is_even():
+    for s in [("kelma, " * 100).strip(), "x" * 1000, ("kalam " * 100).strip(), ("kalam " * 21).strip()]:
+        parts = split_long(s, 100, balanced=True)
+        assert all(len(p) <= 100 for p, _ in parts)
+        assert "".join(p + sep for p, sep in parts) == s
+        assert len(parts) <= -(-len(s) // 100) + 1          # fewest parts, +1 when there is no slack
+    parts = split_long(("kalam " * 21).strip(), 100, balanced=True)     # 125 letters -> ~62 + ~62, not 100 + 25
+    assert min(len(p) for p, _ in parts) >= 50
+
+
+def test_balanced_cut_prefers_a_comma_near_the_middle():
+    s = "a" * 50 + ", " + "b" * 40 + " " + "c" * 30
+    assert split_long(s, 100, balanced=True) == [("a" * 50 + ",", " "), ("b" * 40 + " " + "c" * 30, "")]
+
+
+def test_short_sentences_are_cut_the_same_either_way():
+    doc = "Ana gay. Enta rayeh?\nHena " + "kalam " * 30
+    assert cut_for_prediction(doc) == cut_for_prediction(doc, balanced=True)
+
+
 def test_prediction_cut_and_glue_rebuild_the_document():
     doc = "Ana gay. Enta rayeh?\n\nHena.\nTany satr"
     cut = cut_for_prediction(doc)

@@ -35,10 +35,10 @@ LOOKUP_PATH = ROOT / "checkpoints" / "lookup.json"
 
 
 def translate_documents(franco_docs: Sequence[str], translate: Callable[[list[str]], list[str]],
-                        batch_size: int = 4096) -> list[str]:
+                        batch_size: int = 4096, balanced: bool = False) -> list[str]:
     """Clean, cut, translate and glue whole Franco documents, then fix the punctuation
     the hidden test's way. Output order = input order."""
-    cuts = [cut_for_prediction(normalize_franco(doc)) for doc in franco_docs]
+    cuts = [cut_for_prediction(normalize_franco(doc), balanced=balanced) for doc in franco_docs]
     flat = [piece for cut in cuts for piece, _ in cut]
     outputs: list[str] = []
     for start in range(0, len(flat), batch_size):
@@ -100,13 +100,18 @@ def main() -> None:
     ap.add_argument("--beam", type=int, default=1, help="beam size (1 = greedy; Transformer checkpoints only)")
     ap.add_argument("--lm", help="Arabic letter LM checkpoint for shallow fusion (Transformer checkpoints only)")
     ap.add_argument("--lm-weight", type=float, default=0.2, help="weight of the LM's score (with --lm)")
+    ap.add_argument("--cut", choices=["greedy", "balanced"], default="greedy",
+                    help="how sentences longer than 384 letters are cut (balanced = equal parts)")
+    ap.add_argument("--alpha", type=float, default=1.0, help="beam length setting: score / length**alpha (default 1.0)")
     args = ap.parse_args()
 
     model = load_model(args.model, args.build, args.beam, args.lm, args.lm_weight)
+    if hasattr(model, "alpha"):
+        model.alpha = args.alpha
     # IDs as text: copied to the output exactly as given (e.g. 007 stays 007); utf-8-sig also reads a BOM.
     docs = pd.read_csv(args.input, dtype={"ID": str, "Franco": str}, keep_default_na=False, encoding="utf-8-sig")
     start = time.time()
-    arabic = translate_documents(list(docs["Franco"]), model.translate)
+    arabic = translate_documents(list(docs["Franco"]), model.translate, balanced=args.cut == "balanced")
     seconds = time.time() - start
     model_name = "+".join(Path(p).parent.name for p in args.model.split(",")) if args.model.endswith(".pt") \
         else args.model

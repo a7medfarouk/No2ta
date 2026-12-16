@@ -34,6 +34,7 @@ class NeuralTranslator:
         self.encode_src = TextEncoder(src_vocab)
         self.device = torch.device(device)
         self.beam = beam                    # 1 = greedy; more = beam search (Transformer only)
+        self.alpha = 1.0                    # beam: finished outputs are scored by total / length**alpha
         if beam > 1 and not hasattr(model, "beam"):
             raise ValueError("beam search is only written for the Transformer")
         self.max_tokens = max_tokens // beam  # each piece carries `beam` outputs
@@ -88,7 +89,7 @@ class NeuralTranslator:
                 src[row, :lengths[row]] = torch.from_numpy(encoded[i].astype("int64"))
             with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.device.type == "cuda"):
                 if self.beam > 1:
-                    ids = self.model.beam(src.to(self.device), torch.tensor(lengths), k=self.beam)
+                    ids = self.model.beam(src.to(self.device), torch.tensor(lengths), k=self.beam, alpha=self.alpha)
                 else:
                     ids = self.model.greedy(src.to(self.device), torch.tensor(lengths))
             for i, out in zip(real, ids):
