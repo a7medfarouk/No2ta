@@ -4,6 +4,22 @@ Study notes for the discussion. All examples are **made up** (no dataset text). 
 
 The order is: **read → split by document → clean → cut into pieces → apply the special-case rules → filter**.
 
+## Where the code is
+
+| Topic | File | Main functions |
+|---|---|---|
+| Exploring the data (EDA), reading in chunks | [`notebooks/01_eda.ipynb`](../notebooks/01_eda.ipynb) | – |
+| Splitting by document, duplicates, the 5 slices | [`split.py`](../src/no2ta/split.py) | `assign`, `cut`, `merge`, `_text_hash`, `_unit` |
+| Cleaning (normalization), Arabic digits | [`normalize.py`](../src/no2ta/normalize.py) | `normalize_franco`, `normalize_arabic`, `to_arabic_digits` |
+| Cutting training pieces | [`pieces.py`](../src/no2ta/pieces.py) | `cut_training_pair`, `sentences`, `nonblank_lines` |
+| Special-case rules (drop and fix) | [`special.py`](../src/no2ta/special.py) | `apply_rules`, `drop_reason`, `remove_shared_latin` |
+| Answer keys for dev and internal test | [`special.py`](../src/no2ta/special.py) | `make_test_like`, `mostly_arabic_franco` |
+| Arabic punctuation on predictions | [`special.py`](../src/no2ta/special.py), [`predict.py`](../src/no2ta/predict.py) | `to_test_punctuation`, `translate_documents` |
+| Cutting at prediction and gluing back | [`pieces.py`](../src/no2ta/pieces.py) | `cut_for_prediction`, `split_long`, `_balanced_cut`, `glue` |
+| Tests | [`tests/test_normalize.py`](../tests/test_normalize.py), [`tests/test_pieces.py`](../tests/test_pieces.py), [`tests/test_special.py`](../tests/test_special.py) | – |
+
+Build the data: `uv run python -m no2ta.split all`. The counts are written to `data/processed/split_report.json` (not in git).
+
 ## 0. Reading the raw file
 
 The file is 3.25 GB (542,947 documents), so it is read in chunks of 20,000 rows and each chunk is released before the next one. In the EDA we kept only small numbers per row (length, line count, a hash), plus the full text of a 5% sample (every 20th row) for the checks that need text.
@@ -196,7 +212,34 @@ The model learns the writers' usual habits for other punctuation. All punctuatio
 
 ## 6. Answer keys (dev and internal test)
 
-Answer keys are **whole documents, not cut**, so CER is measured on the full rebuilt document. `make_test_like()` makes them look like the hidden test: removes emojis, Arabic words in the Franco and English words in the Arabic (each from both sides), writes Arabic-Indic digits and Arabic punctuation. Nothing else is cleaned.
+Answer keys are **whole documents, not cut**, so CER is measured on the full rebuilt document. devmini is the first 200 documents of the dev key.
+
+### What is cleaned on the keys
+
+Only the test-like rules (`make_test_like()`), in this order:
+
+| Step | Franco / Arabic before | After |
+|---|---|---|
+| 1. Remove emojis (both sides) | tamam 👍 / تمام 👍 | tamam / تمام |
+| 2. Remove Arabic words found in the Franco (from both sides) | ana أروح el gam3a / أنا أروح الجامعة | ana el gam3a / أنا الجامعة |
+| 3. Remove English words found in the Arabic (from both sides) | el meeting bokra / ال meeting بكرة | el bokra / ال بكرة |
+| 4. Tidy: empty brackets, double spaces, space before punctuation, line edges | rawa7t () bokra . / روحت ()  بكرة . | rawa7t bokra. / روحت بكرة. |
+| 5. `0-9` → `٠-٩` (Arabic only) | sanet 2026 / سنة 2026 | sanet 2026 / سنة ٢٠٢٦ |
+| 6. `% , ; ?` → `٪ ، ؛ ؟` (Arabic only) | eh? / إيه? | eh? / إيه؟ |
+
+**Not done on the keys**, although training data gets it: removing tatweel, invisible and control characters, fixing shaped letters, normalizing unusual spaces.
+
+**Why:** the keys imitate the hidden test's answers, which we were not going to clean. Tidier keys would make our dev score look better than the real one.
+- The TAs confirmed that tashkeel and tatweel appear in the test as in the training data. We still strip tatweel in training and accept about 0.01 CER points.
+- For the other characters the TAs said nothing, so keeping them is our **assumption**. We did not count how many the keys contain.
+
+The **Franco** is cleaned the same way everywhere (`normalize_franco`), in training and at prediction.
+
+### Blank lines and the line-count rule
+
+The line-count rule counts only **non-blank** lines, so blank lines never cause a document to be left out. They stay in the keys, and CER counts line breaks. Our output takes its blank lines from the Franco, so a different layout on the Arabic side counts as a small error.
+
+A long document that looks cut off stays **whole** in the key. Its last line is dropped only in training.
 
 Left out of the keys:
 
